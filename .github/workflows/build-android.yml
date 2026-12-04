@@ -1,0 +1,44 @@
+name: Build Android APK
+on:
+  push: { branches: [main], tags: ['v*'] }
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install --no-audit --no-fund
+      - run: npm install -D @capacitor/cli --no-audit --no-fund
+      - run: npm install @capacitor/android @capacitor/core @capacitor-community/bluetooth-le --no-audit --no-fund
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Patch AndroidManifest (BLE permissions)
+        run: |
+          MAN=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#  <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>\n</manifest>#' $MAN
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Package APK + checksum
+        run: |
+          V=$(node -p "require('./package.json').version")
+          cd android/app/build/outputs/apk/debug
+          cp app-debug.apk rezzig-obd-$V-android-debug.apk
+          sha256sum rezzig-obd-$V-android-debug.apk | tee SHA256SUMS-android.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rezzig-obd-apk
+          path: |
+            android/app/build/outputs/apk/debug/rezzig-obd-*-android-debug.apk
+            android/app/build/outputs/apk/debug/SHA256SUMS-android.txt
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            android/app/build/outputs/apk/debug/rezzig-obd-*-android-debug.apk
+            android/app/build/outputs/apk/debug/SHA256SUMS-android.txt
