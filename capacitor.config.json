@@ -1,0 +1,8 @@
+{
+  "appId": "dz.rezzig.obd",
+  "appName": "REZZIG OBD",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

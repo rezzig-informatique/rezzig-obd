@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<title>REZZIG OBD — جارفيس لتشخيص السيارات</title>
+<style>
+:root{
+  --bg:#0b0f14; --panel:#12181f; --panel2:#0e141b; --line:#1f2a35;
+  --txt:#e8eef4; --dim:#8fa3b3; --green:#22c55e; --red:#ef4444;
+  --orange:#f59e0b; --blue:#38bdf8; --violet:#a78bfa;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--txt); min-height:100vh;
+}
+header{
+  display:flex; align-items:center; gap:14px; padding:12px 18px;
+  background:linear-gradient(180deg,#111a23,#0b0f14);
+  border-bottom:1px solid var(--line); flex-wrap:wrap;
+}
+header .logo{width:52px;height:52px;flex:none;}
+header h1{font-size:20px; font-weight:700;}
+header h1 small{display:block; font-size:12px; color:var(--dim); font-weight:400;}
+.spacer{flex:1;}
+.badge{
+  padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600;
+  border:1px solid var(--line); background:var(--panel);
+}
+.badge.on{color:#052e12; background:var(--green); border-color:var(--green);}
+.badge.off{color:var(--dim);}
+.badge.sim{color:#1a1000; background:var(--orange); border-color:var(--orange);}
+nav.tabs{
+  display:flex; gap:4px; padding:0 12px; background:var(--panel2);
+  border-bottom:1px solid var(--line); overflow-x:auto;
+}
+nav.tabs button{
+  background:none; border:none; color:var(--dim); padding:13px 16px;
+  font-size:15px; font-weight:600; cursor:pointer; border-bottom:3px solid transparent;
+  display:flex; align-items:center; gap:8px; white-space:nowrap; font-family:inherit;
+}
+nav.tabs button svg{width:20px;height:20px;}
+nav.tabs button.active{color:var(--txt); border-bottom-color:var(--green);}
+nav.tabs button:hover{color:var(--txt);}
+main{padding:18px; max-width:1200px; margin:0 auto;}
+.panel{display:none;}
+.panel.active{display:block; animation:fade .2s;}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:18px; margin-bottom:16px;
+}
+.card h2{font-size:17px; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+.card h2 svg{width:22px;height:22px;}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.btn{
+  border:none; border-radius:10px; padding:12px 20px; font-size:15px; font-weight:700;
+  cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:8px;
+  transition:transform .06s, filter .15s;
+}
+.btn svg{width:20px;height:20px;}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.4; cursor:not-allowed;}
+.btn-green{background:var(--green); color:#052e12;}
+.btn-red{background:var(--red); color:#fff;}
+.btn-blue{background:var(--blue); color:#082b3d;}
+.btn-orange{background:var(--orange); color:#1a1000;}
+.btn-ghost{background:transparent; color:var(--txt); border:1px solid var(--line);}
+.btn:hover:not(:disabled){filter:brightness(1.12);}
+select,input[type=text]{
+  background:var(--panel2); border:1px solid var(--line); color:var(--txt);
+  border-radius:10px; padding:11px 14px; font-size:14px; font-family:inherit;
+}
+label{font-size:13px; color:var(--dim);}
+.note{
+  background:#171207; border:1px solid #6b4d10; color:#f5d58a;
+  border-radius:10px; padding:12px 14px; font-size:13.5px; line-height:1.7;
+}
+.good{color:#22c55e}
+.warn{color:#f59e0b}
+.bad{color:#ef4444}
+.note.blue{background:#0a1a26; border-color:#155e86; color:#a8dcff;}
+.note.red{background:#220c0c; border-color:#8a1f1f; color:#ffb4b4;}
+.gauge-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;}
+.gauge{
+  background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+  padding:14px; text-align:center; cursor:pointer; user-select:none;
+}
+.gauge.sel{border-color:var(--green); box-shadow:0 0 0 1px var(--green) inset;}
+.gauge .name{font-size:12.5px; color:var(--dim); margin-bottom:8px; min-height:32px;}
+.gauge .val{font-size:26px; font-weight:800;}
+.gauge .unit{font-size:12px; color:var(--dim);}
+.gauge svg{width:100%; height:8px; margin-top:10px;}
+table{width:100%; border-collapse:collapse; font-size:14px;}
+th,td{padding:10px 12px; text-align:right; border-bottom:1px solid var(--line);}
+th{color:var(--dim); font-size:12.5px;}
+.dtc{
+  background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+  padding:14px 16px; margin-bottom:10px; display:flex; gap:14px; align-items:flex-start;
+}
+.dtc .code{
+  font-family:Consolas,monospace; font-size:17px; font-weight:800; color:var(--orange);
+  background:#1a1206; border:1px solid #6b4d10; padding:6px 12px; border-radius:8px;
+  flex:none; direction:ltr;
+}
+.dtc .desc{font-size:14.5px; line-height:1.7;}
+.dtc .desc small{display:block; color:var(--dim); margin-top:4px;}
+.dtc.pending .code{color:var(--blue); border-color:#155e86; background:#0a1a26;}
+.log{
+  background:#05080b; border:1px solid var(--line); border-radius:10px;
+  font-family:Consolas,monospace; font-size:12px; color:#7ee0a3; padding:10px;
+  height:170px; overflow-y:auto; direction:ltr; text-align:left; white-space:pre-wrap;
+}
+.mon-ok{color:var(--green); font-weight:700;}
+.mon-no{color:var(--red); font-weight:700;}
+.mon-na{color:var(--dim);}
+.modal-bg{
+  position:fixed; inset:0; background:rgba(0,0,0,.7); display:none;
+  align-items:center; justify-content:center; z-index:50; padding:20px;
+}
+.modal-bg.show{display:flex;}
+.modal{
+  background:var(--panel); border:1px solid var(--red); border-radius:14px;
+  padding:22px; max-width:520px; width:100%;
+}
+.modal h3{color:var(--red); margin-bottom:10px; display:flex; gap:8px; align-items:center;}
+.modal p{font-size:14px; line-height:1.8; color:var(--txt); margin-bottom:16px;}
+footer{text-align:center; color:var(--dim); font-size:12px; padding:20px;}
+.hud{display:none; position:fixed; inset:0; background:#000; z-index:99; text-align:center; padding-top:12vh; cursor:pointer;}
+.hud.show{display:block;}
+.hud div{font-family:Consolas,monospace;}
+#hudSpeed{font-size:22vh; color:#22c55e; font-weight:800; line-height:1;}
+#hudRpm{font-size:10vh; color:#38bdf8; font-weight:800; margin-top:4vh;}
+.hudunit{color:#8fa3b3; font-size:20px; margin-top:4px;}
+.hudexit{position:absolute; bottom:20px; width:100%; color:#445; font-size:14px;}
+#printReport{display:none;}
+@media print{
+  body>*{display:none !important;}
+  #printReport{display:block !important; background:#fff; color:#000; font-family:Arial,sans-serif; direction:rtl; padding:20px;}
+  #printReport h1{font-size:22px; border-bottom:3px solid #22c55e; padding-bottom:8px;}
+  #printReport h2{font-size:16px; margin:16px 0 6px; color:#14532d;}
+  #printReport table{width:100%; border-collapse:collapse; font-size:13px;}
+  #printReport td,#printReport th{border:1px solid #999; padding:6px 8px; text-align:right;}
+  #printReport .pfoot{margin-top:24px; font-size:11px; color:#555; border-top:1px solid #999; padding-top:8px;}
+}
+pre.report{
+  background:#05080b; border:1px solid var(--line); border-radius:10px;
+  padding:14px; font-family:Consolas,monospace; font-size:12px; white-space:pre-wrap;
+  direction:rtl; max-height:340px; overflow-y:auto;
+}
+.pill{font-size:11px; padding:3px 9px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); color:var(--dim);}
+@media (max-width:640px){
+  header h1{font-size:16px;}
+  nav.tabs button{padding:11px 10px; font-size:13.5px;}
+  .btn{padding:11px 14px; font-size:14px;}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 64 64" fill="none">
+    <circle cx="32" cy="32" r="29" stroke="#22c55e" stroke-width="3.5"/>
+    <path d="M32 32 L46 20" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M15 40 a19 19 0 0 1 34 0" stroke="#38bdf8" stroke-width="3" fill="none"/>
+    <circle cx="32" cy="32" r="5" fill="#e8eef4"/>
+    <rect x="24" y="47" width="16" height="4" rx="2" fill="#22c55e"/>
+  </svg>
+  <h1>REZZIG OBD<small>جارفيس لتشخيص السيارات — Peugeot · Renault · Mercedes · جميع سيارات OBD2</small></h1>
+  <div class="spacer"></div>
+  <span class="badge off" id="connBadge">غير متصل</span>
+</header>
+
+<nav class="tabs">
+  <button data-tab="connect" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7" transform="rotate(90 12 12)"/></svg>الاتصال</button>
+  <button data-tab="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 6-9 3 4"/></svg>القياسات الحية</button>
+  <button data-tab="dtc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>الأعطاب</button>
+  <button data-tab="ready"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>الجاهزية</button>
+  <button data-tab="vinfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7"/></svg>معلومات السيارة</button>
+  <button data-tab="diesel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c-3 4-6 6-6 10a6 6 0 0 0 12 0c0-4-3-6-6-10z"/></svg>الديزل DPF/EGR</button>
+  <button data-tab="garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>سياراتي والسجل</button>
+  <button data-tab="assist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg>مساعد التشخيص</button>
+  <button data-tab="dtcdb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>قاعدة الأعطاب</button>
+  <button data-tab="j1939"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="13" height="9" rx="1"/><path d="M15 11h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="18.5" cy="18" r="1.8"/></svg>شاحنات J1939</button>
+  <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>التقرير</button>
+  <button data-tab="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg>حول وحدود البرنامج</button>
+</nav>
+
+<main>
+<!-- ======== CONNECT ======== -->
+<section class="panel active" id="tab-connect">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>الاتصال بمحول ELM327</h2>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn btn-green" id="btnSerial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v7a4 4 0 0 0 8 0V3M6 3h4M14 3h4M12 14v7"/></svg>كابل USB</button>
+      <button class="btn btn-blue" id="btnBle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>بلوتوث (BLE)</button>
+      <button class="btn btn-orange" id="btnSim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M9 10l6 4M15 10l-6 4"/></svg>وضع المحاكاة (تجربة بدون سيارة)</button>
+      <button class="btn btn-red" id="btnDisc" disabled>قطع الاتصال</button>
+      <button class="btn btn-blue" id="btnFullScan" disabled style="font-size:16px; padding:14px 26px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>فحص شامل بنقرة واحدة</button>
+    </div>
+    <div class="row">
+      <div>
+        <label>البروتوكول</label><br>
+        <select id="protoSel">
+          <option value="0">تلقائي (موصى به)</option>
+          <option value="6">ISO 15765-4 CAN 11bit/500k (أغلب السيارات بعد 2008)</option>
+          <option value="7">ISO 15765-4 CAN 29bit/500k</option>
+          <option value="3">ISO 9141-2 (سيارات أقدم، ~1998-2007)</option>
+          <option value="4">ISO 14230 KWP2000 5baud (سيارات أقدم)</option>
+          <option value="5">ISO 14230 KWP2000 fast</option>
+          <option value="8">ISO 15765-4 CAN 11bit/250k</option>
+          <option value="9">ISO 15765-4 CAN 29bit/250k</option>
+          <option value="A">SAE J1939 CAN 29bit/250k (شاحنات)</option>
+        </select>
+      </div>
+      <div>
+        <label>نوع السيارة (لعرض معلومات إضافية)</label><br>
+        <select id="brandSel">
+          <option value="generic">عام / أي علامة</option>
+          <option value="peugeot">Peugeot / Citroën (PSA)</option>
+          <option value="renault">Renault / Dacia</option>
+          <option value="mercedes">Mercedes-Benz</option>
+          <option value="truck">شاحنة (J1939)</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px" class="note blue" id="brandNote">
+      اختر نوع السيارة لعرض رموز أعطاب خاصة بالعلامة عند توفرها. التشخيص العام OBD2/EOBD يعمل على أغلب السيارات من 2001 فما فوق (البنزين) و2004 فما فوق (الديزل)، وبعض السيارات من 1998.
+    </div>
+  </div>
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M4 17h16M6 17v-6a6 6 0 0 1 12 0v6"/></svg>حالة الاتصال</h2>
+    <div id="connInfo" style="font-size:14px; line-height:2; color:var(--dim)">لم يتم الاتصال بعد.</div>
+    <div id="scanProgress" style="margin:10px 0"></div>
+    <div class="log" id="log"></div>
+  </div>
+</section>
+
+<!-- ======== LIVE ======== -->
+<section class="panel" id="tab-live">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M3 17l5-6 4 4 6-9 3 4"/></svg>البيانات الحية من حساسات المحرك</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn btn-green" id="btnStartLive" disabled>تشغيل القراءة الحية</button>
+      <button class="btn btn-ghost" id="btnStopLive" disabled>إيقاف</button>
+      <button class="btn btn-blue" id="btnRec" disabled>● تسجيل البيانات (CSV)</button>
+      <button class="btn btn-orange" id="btnAccel" disabled>قياس 0-100 كم/س</button>
+      <button class="btn btn-ghost" id="btnHud" disabled>وضع HUD (عرض ليلي)</button>
+      <span class="pill">اضغط على أي بطاقة لإخفائها/إظهارها</span>
+    </div>
+    <div class="row" style="margin-bottom:12px; gap:16px">
+      <span class="pill">⏱ الرحلة: <span id="tripInfo">0 كم · 0 د</span></span>
+      <button class="btn btn-ghost" id="btnTripReset" style="padding:6px 12px; font-size:12px">تصفير الرحلة</button>
+      <label style="display:flex; align-items:center; gap:6px"><input type="checkbox" id="alarmOn"> تنبيه صوتي:</label>
+      <label>حرارة الماء فوق <input type="text" id="alarmTemp" value="105" style="width:56px; padding:5px"> °C</label>
+      <label>السرعة فوق <input type="text" id="alarmSpd" value="120" style="width:56px; padding:5px"> كم/س</label>
+    </div>
+    <div class="note blue" id="accelNote" style="display:none; margin-bottom:12px"></div>
+    <div class="gauge-grid" id="gauges"></div>
+    <div style="margin-top:16px">
+      <label>رسم بياني مباشر لحساس:</label>
+      <select id="graphSel" style="margin:6px 0"></select>
+      <label>قارن مع (اختياري):</label>
+      <select id="graphSel2" style="margin:6px 0"></select>
+      <canvas id="graphCanvas" width="1100" height="260" style="width:100%; background:#05080b; border:1px solid var(--line); border-radius:10px"></canvas>
+    </div>
+    <div style="margin-top:16px" class="card" style="background:var(--panel2)">
+      <label><strong>أمر OBD مخصص (للمحترفين)</strong> — الوضع والـ PID بالست عشري:</label>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="customMode" value="01" style="width:70px" placeholder="وضع">
+        <input type="text" id="customPid" placeholder="PID مثل 5E" style="width:120px">
+        <input type="text" id="customBytes" value="2" style="width:70px" placeholder="بايتات">
+        <button class="btn btn-blue" id="btnCustom" disabled>أرسل</button>
+      </div>
+      <div id="customOut" style="margin-top:10px; font-family:Consolas,monospace; font-size:13px; direction:ltr; text-align:left"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== DTC ======== -->
+<section class="panel" id="tab-dtc">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>قراءة ومسح أعطاب المحرك (المصباح MIL)</h2>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn btn-orange" id="btnReadDtc" disabled>قراءة الأعطاب المسجلة</button>
+      <button class="btn btn-blue" id="btnPendingDtc" disabled>الأعطاب المعلقة</button>
+      <button class="btn btn-ghost" id="btnFreeze" disabled>بيانات التجميد (Freeze Frame)</button>
+      <button class="btn btn-blue" id="btnTts" disabled>قراءة النتيجة صوتياً</button>
+      <button class="btn btn-red" id="btnClearDtc" disabled>مسح الأعطاب وإطفاء المصباح</button>
+    </div>
+    <div id="freezeBox" style="margin-bottom:12px"></div>
+    <div class="note red" style="margin-bottom:14px">
+      تنبيه: مسح الأعطاب لا يصلح العطل، بل يطفئ المصباح فقط ويمحو بيانات التجميد (Freeze Frame) وأنظمة الجاهزية. إذا كان العطل قائماً سيرجع المصباح. لا تمسح الأعطاب قبل فحص تقني أو بيع السيارة لإخفاء عطل — هذا غش.
+    </div>
+    <div id="milStatus" style="margin-bottom:12px; font-size:15px;"></div>
+    <div id="dtcList"></div>
+  </div>
+</section>
+
+<!-- ======== READY ======== -->
+<section class="panel" id="tab-ready">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>أنظمة الجاهزية (Readiness Monitors)</h2>
+    <div class="note blue" style="margin-bottom:12px">
+      تُستعمل في الفحص التقني: كل الأنظمة يجب أن تكون "جاهز" بعد مسح الأعطاب. إذا مسحت الأعطاب حديثاً، سِق السيارة مسافة كافية حتى تكتمل الاختبارات.
+    </div>
+    <button class="btn btn-green" id="btnReady" disabled style="margin-bottom:14px">قراءة الجاهزية</button>
+    <button class="btn btn-ghost" id="btnMode6" disabled style="margin-bottom:14px">اختبارات المكونات (Mode 06)</button>
+    <details style="margin-bottom:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px">
+      <summary style="cursor:pointer;font-weight:600">كيف أكمّل أنظمة الجاهزية قبل الفحص التقني؟ (دورة قيادة عامة)</summary>
+      <div style="font-size:13px;line-height:2;color:#c9d5ec;margin-top:8px">
+        بعد مسح الأعطاب، الحاسوب يحتاج ظروف قيادة معينة ليعيد اختبار كل نظام. دورة عامة تناسب أغلب السيارات:
+        <br>1 — ابدأ والمحرك بارد (حرارة ماء تحت 35°) وخزان الوقود بين الربع والثلاثة أرباع.
+        <br>2 — شغّل المحرك واتركه رالنتي دقيقتين ونصف دون لمس الدواسة.
+        <br>3 — سِق بتسارع هادئ حتى 60-80 كم/س ثم ثبّت السرعة 3 دقائق (يكمّل اختبارات المحول والأكسجين).
+        <br>4 — ارفع قدمك عن الدواسة واترك السيارة تتباطأ بالمحرك حتى 30 كم/س دون فرامل (يكمّل اختبار EVAP وEGR).
+        <br>5 — كرر الخطوتين 3-4 مرتين أخريين، ثم اركن واترك المحرك رالنتي دقيقتين.
+        <br>6 — أعد قراءة الجاهزية هنا: كل الأنظمة يجب أن تكون «جاهز». بعض الأنظمة (EVAP خاصة) تحتاج أكثر من دورة أو يوم قيادة كامل.
+        <br><span style="color:#8fa3c7">ملاحظة: الدورة الدقيقة تختلف بين العلامات — هذا إرشاد عام منشور، وليس دورة المصنع الرسمية.</span>
+      </div>
+    </details>
+    <div id="readyVerdict" style="margin-bottom:12px"></div>
+    <div id="readyTable"></div>
+    <div id="mode6Box" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ======== VINFO ======== -->
+<section class="panel" id="tab-vinfo">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7"/></svg>هوية السيارة</h2>
+    <button class="btn btn-green" id="btnVin" disabled style="margin-bottom:14px">قراءة رقم الهيكل VIN ومعلومات الحاسوب</button>
+    <div id="vinInfo" style="font-size:15px; line-height:2.2;"></div>
+  </div>
+</section>
+
+<!-- ======== DIESEL ======== -->
+<section class="panel" id="tab-diesel">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 3c-3 4-6 6-6 10a6 6 0 0 0 12 0c0-4-3-6-6-10z"/></svg>أنظمة الديزل: DPF و EGR والتوربو</h2>
+    <div class="note blue" style="margin-bottom:12px">
+      هذه القراءات من حساسات الديزل عبر OBD2 القياسي. تُفيد في تشخيص انسداد فلتر الجسيمات DPF (ضغط تفاضلي مرتفع = سخام متراكم) ومشاكل EGR والتوربو. تجديد DPF الإجباري يحتاج جهاز وكالة — هنا نعرض القراءات فقط.
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn btn-green" id="btnDiesel" disabled>قراءة حساسات الديزل</button>
+      <span class="pill">تعمل القراءة الحية في تبويب القياسات بالتوازي</span>
+    </div>
+    <div class="gauge-grid" id="dieselGauges"></div>
+    <div id="dieselVerdict" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ======== DIAGNOSTIC ASSISTANT ======== -->
+<section class="panel" id="tab-assist">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg>مساعد التشخيص الموجه</h2>
+    <div style="color:#8fa3c7;font-size:13px;margin-bottom:14px">اختر المشكلة التي يشتكي منها الزبون، وسيجري البرنامج الفحوصات المناسبة على السيارة المتصلة ويعطيك قراءة أولية لكل نقطة. الاستنتاجات مبنية على خبرة عامة موثقة وليست بيانات مصنع، والتأكيد النهائي يكون بالفحص اليدوي.</div>
+    <div class="row" id="symptoms" style="flex-wrap:wrap"></div>
+    <div id="assistOut" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- ======== DTC DB SEARCH ======== -->
+<section class="panel" id="tab-dtcdb">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>قاعدة رموز الأعطاب بالعربية (تعمل بدون إنترنت)</h2>
+    <div class="row" style="margin-bottom:12px">
+      <input type="text" id="dtcSearch" placeholder="ابحث برمز (P0401) أو بكلمة (توربو، EGR، حاقن...)" style="flex:1; min-width:260px">
+      <span class="pill" id="dtcCount"></span>
+    </div>
+    <div id="dtcDbList"></div>
+  </div>
+</section>
+
+<!-- ======== GARAGE ======== -->
+<section class="panel" id="tab-garage">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>سياراتي المحفوظة</h2>
+    <div class="row" style="margin-bottom:12px">
+      <input type="text" id="profName" placeholder="اسم السيارة (مثال: بيجو 307 — زبون محمد)">
+      <input type="text" id="profPlate" placeholder="رقم اللوحة" style="width:140px">
+      <button class="btn btn-green" id="btnSaveProf">حفظ السيارة الحالية</button>
+      <button class="btn btn-ghost" id="btnExportGarage">تصدير السجل (JSON)</button>
+      <button class="btn btn-ghost" id="btnImportGarage">استيراد نسخة احتياطية</button>
+      <input type="file" id="importGarageFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div id="profList"></div>
+  </div>
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>سجل التشخيصات</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn btn-blue" id="btnHistSave" disabled>حفظ التشخيص الحالي في السجل</button>
+      <span class="pill">يُحفظ تلقائياً أيضاً عند إنشاء تقرير</span>
+    </div>
+    <div id="histList"></div>
+  </div>
+</section>
+
+<!-- ======== J1939 TRUCKS ======== -->
+<section class="panel" id="tab-j1939">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="2" y="8" width="13" height="9" rx="1"/><path d="M15 11h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="18.5" cy="18" r="1.8"/></svg>تشخيص الشاحنات — SAE J1939</h2>
+    <div style="color:#8fa3c7;font-size:13px;margin-bottom:14px">يقرأ أعطاب المحرك (DM1) والقياسات الحية عبر بروتوكول J1939 المستعمل في الشاحنات والحافلات. يتطلب محول ELM327 أصلي v1.4+ (النسخ المقلدة v2.1 لا تدعم J1939 غالباً) وقابس الشاحنة. بعد استعمال هذا التبويب، أعد الاتصال بالسيارات العادية.</div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn btn-orange" id="btnJ1939Init" disabled>1 — تهيئة J1939</button>
+      <button class="btn btn-red" id="btnJ1939Dtc" disabled>قراءة الأعطاب (DM1)</button>
+      <button class="btn btn-blue" id="btnJ1939Vin" disabled>قراءة VIN وساعات العمل</button>
+      <button class="btn btn-green" id="btnJ1939Live" disabled>بدء القياسات الحية</button>
+      <button class="btn btn-ghost" id="btnJ1939Stop" disabled>إيقاف</button>
+    </div>
+    <div id="j1939Info" class="note blue" style="display:none"></div>
+    <div class="gauge-grid" id="j1939Live" style="margin-top:12px"></div>
+    <div id="j1939Dtcs" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ======== REPORT ======== -->
+<section class="panel" id="tab-report">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>تقرير التشخيص</h2>
+    <div class="row" style="margin-bottom:12px">
+      <input type="text" id="custName" placeholder="اسم الزبون / رقم السيارة (اختياري)" style="flex:1; min-width:220px">
+      <button class="btn btn-blue" id="btnReport">إنشاء التقرير</button>
+      <button class="btn btn-green" id="btnDlReport" disabled>تحميل التقرير (ملف نصي)</button>
+      <button class="btn btn-orange" id="btnPdfReport" disabled>طباعة / حفظ PDF</button>
+      <button class="btn btn-ghost" id="btnHtmlReport" disabled>تحميل التقرير HTML</button>
+      <button class="btn btn-green" id="btnWaShare" disabled>إرسال عبر واتساب</button>
+    </div>
+    <pre class="report" id="reportOut">التقرير يظهر هنا بعد إنشائه. يجمع: VIN، الأعطاب، الجاهزية، وآخر قراءات حية.</pre>
+  </div>
+</section>
+
+<!-- ======== ABOUT ======== -->
+<section class="panel" id="tab-about">
+  <div class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg>ما الذي يفعله هذا البرنامج فعلاً؟ (بصدق)</h2>
+    <div style="font-size:14.5px; line-height:2.1;">
+      <p><strong style="color:var(--green)">✔ يعمل:</strong> تشخيص OBD2/EOBD القياسي عبر أي محول ELM327 أصلي (USB أو بلوتوث): قراءة ومسح أعطاب المحرك، بيانات حية (دوران المحرك، السرعة، حرارة الماء، الحمل...)، رقم الهيكل VIN، أنظمة الجاهزية للفحص التقني، بيانات التجميد. هذا يغطي أغلب السيارات من 2001 (بنزين) و2004 (ديزل)، وبعض السيارات من 1998.</p>
+      <p><strong style="color:var(--orange)">⚠ محدود:</strong> الأنظمة الخاصة بالعلامة (ABS، الوسائد الهوائية، علبة السرعات، BSI في بيجو/سيتروين، UCH في رونو) تحتاج بروتوكولات خاصة بالمصنع لا يقرؤها ELM327 العادي بالكامل. البرنامج يعرض رموزاً خاصة بالعلامة معروفة وموثقة علناً، لكن التشخيص الكامل لتلك الأنظمة يبقى لأجهزة الوكالة (Diagbox لـ PSA، CLIP لرونو، Star لمرسيدس).</p>
+      <p><strong style="color:var(--red)">✖ لا يعد به:</strong> لا يبرمج مفاتيح، لا يعدّل الحاسوب، لا يلغي حواجز المناعة (immobilizer)، ولا يقرأ كل أنظمة الشاحنات الثقيلة (J1939 مدعوم جزئياً حسب المحول).</p>
+      <p><strong style="color:var(--red)">✖ غير ممكن عبر ELM327 العام (يحتاج بيانات/أجهزة الوكالة، ولا ندّعيه):</strong> تصفير الصيانة (service reset) عند بعض العلامات، اختبارات المشغلات (actuator tests)، البرمجة والترميز (coding)، مخططات الأسلاك وأوقات الإصلاح وقاعدة "الأعطال المعروفة" — هذه بيانات مملوكة للمصنعين تُباع بالاشتراك ولا يمكن بناؤها بصدق من مصادر مفتوحة.</p>
+      <p><strong style="color:var(--green)">★ ما يميزنا:</strong> عربي بالكامل (الواجهة وقاعدة رموز الأعطاب)، مجاني بلا اشتراك (Autodata: ~136£/شهر)، يعمل على أي سيارة OBD2/EOBD، وضع محاكاة للتدريب بدون سيارة، تسجيل CSV، رسوم بيانية، HUD، تنبيهات، قياس 0-100.</p>
+      <p><strong>ملاحظة عن المحولات:</strong> أغلب المحولات الرخيصة "v2.1" المقلدة تعمل للأعطاب الأساسية لكنها قد تفشل في VIN أو البروتوكولات القديمة. محول "v1.5" الأصلي (بشريحة PIC18F25K80) أفضل.</p>
+      <p><strong>الاختبار:</strong> طُوّر واختُبر بالكامل على محاكي ELM327 مدمج (وضع المحاكاة). لم يُجرَّب بعد على سيارة حقيقية ولا على محول حقيقي — جرّبه أنت مع محولك وسيارتك وأخبرنا بالنتيجة. جسر البلوتوث في تطبيق أندرويد (Capacitor BLE) مكتوب لكنه غير مُختبر على جهاز حقيقي بعد.</p>
+      <p style="color:var(--dim)">مبني من الصفر بمعايير مفتوحة (ISO 15031 / SAE J1979، مواصفات ELM327 العامة). بدون نسخ أو تفكيك أي برنامج مدفوع.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="printReport"></div>
+<div class="hud" id="hud">
+  <div id="hudSpeed">0</div><div class="hudunit">كم/س</div>
+  <div id="hudRpm">0</div><div class="hudunit">دورة/دقيقة</div>
+  <div class="hudexit">اضغط في أي مكان للخروج</div>
+</div>
+
+<div class="modal-bg" id="clearModal">
+  <div class="modal">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="26" height="26"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>تأكيد مسح الأعطاب</h3>
+    <p>سيتم مسح كل رموز الأعطاب، إطفاء مصباح العطل MIL، ومحو بيانات التجميد وأنظمة الجاهزية.<br><br>
+    <strong>هذا لا يصلح العطل.</strong> إذا كان العطل حقيقياً سيرجع المصباح بعد قيادة قصيرة. المسح قبل الفحص التقني يجعل أنظمة الجاهزية "غير جاهزة" وقد يُرفض الفحص.<br><br>هل أنت متأكد؟</p>
+    <div class="row">
+      <button class="btn btn-red" id="confirmClear">نعم، امسح الأعطاب</button>
+      <button class="btn btn-ghost" id="cancelClear">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<footer>REZZIG OBD v5.1.1 — برنامج مجاني بالكامل، بلا بطاقة ولا اشتراك — صُنع لفاتح رزيق</footer>
+<script>
+"use strict";
+/* ================= DTC DATABASE (Arabic) =================
+   Generic OBD-II codes (ISO 15031-6 / SAE J2012 public definitions)
+   + publicly documented manufacturer-specific codes for PSA / Renault / Mercedes. */
+const DTC_DB = {
+"P0001":"منظم حجم الوقود - دائرة مفتوحة","P0002":"منظم حجم الوقود - مدى/أداء","P0003":"منظم حجم الوقود - دائرة منخفضة","P0004":"منظم حجم الوقود - دائرة مرتفعة",
+"P0010":"موضع عمود الكامات (A) - دائرة مفتوحة (بنك 1)","P0011":"موضع عمود الكامات (A) - توقيت متقدم جداً (بنك 1)","P0012":"موضع عمود الكامات (A) - توقيت متأخر جداً (بنك 1)","P0013":"موضع عمود الكامات (B) - دائرة مفتوحة (بنك 1)","P0014":"موضع عمود الكامات (B) - توقيت متقدم (بنك 1)","P0015":"موضع عمود الكامات (B) - توقيت متأخر (بنك 1)","P0016":"عدم تطابق موضع عمود الكرنك / الكامات (بنك 1 حساس A)","P0017":"عدم تطابق موضع عمود الكرنك / الكامات (بنك 1 حساس B)","P0020":"موضع عمود الكامات (A) - دائرة مفتوحة (بنك 2)","P0021":"موضع عمود الكامات (A) - توقيت متقدم (بنك 2)","P0022":"موضع عمود الكامات (A) - توقيت متأخر (بنك 2)","P0030":"سخان حساس الأكسجين (بنك 1 حساس 1) - دائرة","P0031":"سخان حساس الأكسجين - دائرة منخفضة (بنك1 حساس1)","P0032":"سخان حساس الأكسجين - دائرة مرتفعة (بنك1 حساس1)","P0036":"سخان حساس الأكسجين (بنك 1 حساس 2) - دائرة","P0037":"سخان حساس الأكسجين - دائرة منخفضة (بنك1 حساس2)","P0053":"مقاومة سخان حساس الأكسجين (بنك1 حساس1)","P0054":"مقاومة سخان حساس الأكسجين (بنك1 حساس2)",
+"P0068":"تعارض MAP/MAF مع موضع الخانق","P0070":"دائرة حساس حرارة الهواء المحيط","P0075":"ملف التحكم بصمام السحب (بنك1)","P0087":"ضغط السكة/نظام الوقود منخفض جداً","P0088":"ضغط السكة/نظام الوقود مرتفع جداً","P0089":"منظم ضغط الوقود 1 - أداء",
+"P0093":"تسرب كبير في نظام الوقود","P0095":"دائرة حساس حرارة الهواء الداخل 2","P0096":"حساس حرارة الهواء 2 - مدى/أداء",
+"P0100":"دائرة حساس تدفق الهواء MAF - عطل","P0101":"حساس تدفق الهواء MAF - مدى/أداء","P0102":"حساس تدفق الهواء MAF - إشارة منخفضة","P0103":"حساس تدفق الهواء MAF - إشارة مرتفعة","P0104":"حساس تدفق الهواء MAF - إشارة متقطعة",
+"P0105":"دائرة حساس ضغط الهواء المطلق MAP","P0106":"حساس ضغط MAP - مدى/أداء","P0107":"حساس ضغط MAP - إشارة منخفضة","P0108":"حساس ضغط MAP - إشارة مرتفعة",
+"P0110":"دائرة حساس حرارة الهواء الداخل IAT","P0111":"حساس حرارة الهواء IAT - مدى/أداء","P0112":"حساس حرارة الهواء IAT - إشارة منخفضة","P0113":"حساس حرارة الهواء IAT - إشارة مرتفعة",
+"P0115":"دائرة حساس حرارة سائل التبريد ECT","P0116":"حساس حرارة الماء ECT - مدى/أداء","P0117":"حساس حرارة الماء ECT - إشارة منخفضة (حرارة عالية ظاهرية)","P0118":"حساس حرارة الماء ECT - إشارة مرتفعة","P0119":"حساس حرارة الماء ECT - إشارة متقطعة",
+"P0120":"دائرة حساس موضع الخانق TPS (A)","P0121":"حساس موضع الخانق TPS - مدى/أداء","P0122":"حساس موضع الخانق TPS - إشارة منخفضة","P0123":"حساس موضع الخانق TPS - إشارة مرتفعة",
+"P0125":"حرارة سائل التبريد غير كافية للتحكم بالتغذية المغلقة","P0128":"منظم الحرارة (Thermostat) - حرارة الماء أقل من المطلوب","P0129":"ضغط الفرامل/التوربو منخفض جداً",
+"P0130":"دائرة حساس الأكسجين O2 (بنك1 حساس1)","P0131":"حساس الأكسجين - جهد منخفض (بنك1 حساس1)","P0132":"حساس الأكسجين - جهد مرتفع (بنك1 حساس1)","P0133":"حساس الأكسجين - استجابة بطيئة (بنك1 حساس1)","P0134":"حساس الأكسجين - لا يوجد نشاط (بنك1 حساس1)","P0135":"سخان حساس الأكسجين - عطل (بنك1 حساس1)","P0136":"دائرة حساس الأكسجين O2 (بنك1 حساس2)","P0137":"حساس الأكسجين - جهد منخفض (بنك1 حساس2)","P0138":"حساس الأكسجين - جهد مرتفع (بنك1 حساس2)","P0139":"حساس الأكسجين - استجابة بطيئة (بنك1 حساس2)","P0140":"حساس الأكسجين - لا يوجد نشاط (بنك1 حساس2)","P0141":"سخان حساس الأكسجين - عطل (بنك1 حساس2)","P0148":"خطأ في توصيل الوقود عالي الضغط","P0150":"دائرة حساس الأكسجين (بنك2 حساس1)","P0151":"حساس الأكسجين - جهد منخفض (بنك2 حساس1)","P0154":"حساس الأكسجين - لا نشاط (بنك2 حساس1)",
+"P0171":"النظام فقير جداً (خليط هواء/وقود) - بنك 1","P0172":"النظام غني جداً - بنك 1","P0174":"النظام فقير جداً - بنك 2","P0175":"النظام غني جداً - بنك 2",
+"P0180":"دائرة حساس حرارة الوقود A","P0190":"دائرة حساس ضغط سكة الوقود","P0191":"حساس ضغط سكة الوقود - مدى/أداء","P0192":"حساس ضغط سكة الوقود - إشارة منخفضة","P0193":"حساس ضغط سكة الوقود - إشارة مرتفعة","P0194":"حساس ضغط سكة الوقود - متقطع",
+"P0200":"دائرة حاقن الوقود - عطل","P0201":"حاقن الوقود 1 - دائرة","P0202":"حاقن الوقود 2 - دائرة","P0203":"حاقن الوقود 3 - دائرة","P0204":"حاقن الوقود 4 - دائرة","P0205":"حاقن الوقود 5 - دائرة","P0206":"حاقن الوقود 6 - دائرة","P0215":"ملف لولبي لإيقاف المحرك","P0217":"حرارة المحرك زائدة","P0218":"حرارة زيت علبة السرعات زائدة","P0219":"تجاوز دوران المحرك (over-rev)","P0220":"دائرة حساس موضع الخانق B","P0221":"حساس موضع الخانق B - مدى/أداء","P0222":"حساس موضع الخانق B - إشارة منخفضة","P0223":"حساس موضع الخانق B - إشارة مرتفعة",
+"P0230":"دائرة مضخة الوقود الأولية","P0231":"مضخة الوقود - دائرة منخفضة","P0232":"مضخة الوقود - دائرة مرتفعة","P0234":"ضغط التوربو/الشحن مرتفع (overboost)","P0235":"دائرة حساس ضغط التوربو","P0236":"حساس ضغط التوربو - مدى/أداء","P0237":"حساس ضغط التوربو - إشارة منخفضة","P0238":"حساس ضغط التوربو - إشارة مرتفعة","P0243":"صمام تفريغ التوربو wastegate - دائرة","P0244":"صمام wastegate - مدى/أداء","P0245":"صمام wastegate - دائرة منخفضة","P0246":"صمام wastegate - دائرة مرتفعة","P0251":"مضخة الحقن - عطل دوار","P0263":"حاقن 1 - مساهمة/توازن","P0266":"حاقن 2 - مساهمة/توازن","P0269":"حاقن 3 - مساهمة/توازن","P0272":"حاقن 4 - مساهمة/توازن","P0299":"ضغط التوربو منخفض (underboost)",
+"P0300":"احتراق ناقص (misfire) عشوائي / عدة أسطوانات","P0301":"احتراق ناقص - أسطوانة 1","P0302":"احتراق ناقص - أسطوانة 2","P0303":"احتراق ناقص - أسطوانة 3","P0304":"احتراق ناقص - أسطوانة 4","P0305":"احتراق ناقص - أسطوانة 5","P0306":"احتراق ناقص - أسطوانة 6","P0307":"احتراق ناقص - أسطوانة 7","P0308":"احتراق ناقص - أسطوانة 8",
+"P0325":"دائرة حساس الطرق (Knock) 1","P0326":"حساس الطرق 1 - مدى/أداء","P0327":"حساس الطرق 1 - إشارة منخفضة","P0328":"حساس الطرق 1 - إشارة مرتفعة","P0330":"دائرة حساس الطرق 2","P0335":"دائرة حساس موضع عمود الكرنك (A)","P0336":"حساس موضع عمود الكرنك - مدى/أداء","P0337":"حساس موضع عمود الكرنك - إشارة منخفضة","P0338":"حساس موضع عمود الكرنك - إشارة مرتفعة","P0339":"حساس موضع عمود الكرنك - إشارة متقطعة","P0340":"دائرة حساس موضع عمود الكامات (A)","P0341":"حساس موضع عمود الكامات - مدى/أداء","P0342":"حساس موضع عمود الكامات - إشارة منخفضة","P0343":"حساس موضع عمود الكامات - إشارة مرتفعة","P0344":"حساس موضع عمود الكامات - متقطع",
+"P0351":"ملف الإشعال A - دائرة أولية/ثانوية","P0352":"ملف الإشعال B - دائرة","P0353":"ملف الإشعال C - دائرة","P0354":"ملف الإشعال D - دائرة",
+"P0380":"دائرة شمعات التسخين (A)","P0381":"دائرة شمعات التسخين (B)","P0382":"دائرة شمعات التسخين - عطل",
+"P0400":"تدفق إعادة تدوير غاز العادم EGR - عطل","P0401":"تدفق EGR غير كافٍ","P0402":"تدفق EGR زائد","P0403":"دائرة صمام EGR","P0404":"صمام EGR - مدى/أداء","P0405":"حساس موضع EGR - إشارة منخفضة","P0406":"حساس موضع EGR - إشارة مرتفعة","P0409":"دائرة حساس موضع EGR (A)",
+"P0410":"نظام الحقن الثانوي للهواء","P0411":"تدفق الهواء الثانوي غير صحيح","P0412":"صمام الهواء الثانوي - دائرة","P0420":"كفاءة المحول الحفاز منخفضة (بنك 1)","P0430":"كفاءة المحول الحفاز منخفضة (بنك 2)","P0440":"نظام التبخير EVAP - عطل","P0441":"تدفق تطهير EVAP غير صحيح","P0442":"تسرب صغير في نظام EVAP","P0443":"دائرة صمام تطهير EVAP","P0446":"صمام تنفيس EVAP - عطل","P0451":"حساس ضغط خزان الوقود - مدى/أداء","P0455":"تسرب كبير في نظام EVAP",
+"P0460":"دائرة حساس مستوى الوقود","P0461":"حساس مستوى الوقود - مدى/أداء","P0462":"حساس مستوى الوقود - إشارة منخفضة","P0463":"حساس مستوى الوقود - إشارة مرتفعة",
+"P0470":"حساس ضغط العادم - دائرة","P0471":"حساس ضغط العادم - مدى/أداء","P0472":"حساس ضغط العادم - منخفض","P0473":"حساس ضغط العادم - مرتفع","P0480":"دائرة مروحة التبريد 1","P0481":"دائرة مروحة التبريد 2","P0483":"مروحة التبريد - عطل منطقي","P0490":"دائرة التحكم بصمام EGR (A) - عالية","P0491":"نظام الهواء الثانوي - تدفق غير كافٍ (بنك1)","P0492":"نظام الهواء الثانوي - تدفق غير كافٍ (بنك2)",
+"P0500":"حساس سرعة السيارة VSS - عطل","P0501":"حساس سرعة السيارة - مدى/أداء","P0503":"حساس سرعة السيارة - متقطع/غير منتظم","P0504":"تعارض مفتاحي الفرامل A/B","P0505":"نظام التحكم بسرعة التباطؤ","P0506":"سرعة التباطؤ أقل من المتوقع","P0507":"سرعة التباطؤ أعلى من المتوقع","P0510":"مفتاح موضع الخانق المغلق","P0513":"مفتاح مناعة خاطئ (immobilizer)",
+"P0520":"دائرة حساس ضغط زيت المحرك","P0521":"حساس ضغط زيت المحرك - مدى/أداء","P0522":"حساس ضغط زيت المحرك - منخفض","P0523":"حساس ضغط زيت المحرك - مرتفع","P0530":"دائرة حساس ضغط مكيف الهواء","P0532":"حساس ضغط المكيف - منخفض","P0533":"حساس ضغط المكيف - مرتفع",
+"P0560":"جهد النظام - عطل","P0561":"جهد النظام غير مستقر","P0562":"جهد النظام منخفض","P0563":"جهد النظام مرتفع","P0571":"مفتاح الفرامل A - عطل","P0600":"خطأ اتصال تسلسلي (CAN/Serial)","P0601":"خطأ ذاكرة داخلية في حاسوب المحرك (ECM)","P0602":"خطأ برمجة حاسوب المحرك","P0603":"خطأ ذاكرة KAM في حاسوب المحرك","P0604":"خطأ RAM في حاسوب المحرك","P0605":"خطأ ROM في حاسوب المحرك","P0606":"عطل معالج حاسوب المحرك","P0607":"وحدة التحكم - أداء","P0610":"خيار السيارة غير متوافق مع الحاسوب","P0615":"دائرة مرحل التشغيل (Starter)","P0620":"دائرة التحكم بالمولد (Alternator)","P0622":"ملف المولد - دائرة F","P0627":"دائرة مضخة الوقود A - مفتوحة","P0630":"VIN غير مبرمج أو غير متوافق في الحاسوب","P0638":"مشغل الخانق - مدى/أداء (بنك1)","P0642":"جهد مرجع الحساسات A - منخفض","P0643":"جهد مرجع الحساسات A - مرتفع","P0650":"دائرة مصباح تحذير العطل MIL","P0652":"جهد مرجع الحساسات B - منخفض","P0653":"جهد مرجع الحساسات B - مرتفع","P0670":"وحدة تحكم شمعات التسخين - دائرة","P0671":"شمعة تسخين أسطوانة 1","P0672":"شمعة تسخين أسطوانة 2","P0673":"شمعة تسخين أسطوانة 3","P0674":"شمعة تسخين أسطوانة 4","P0685":"مرحل الطاقة الرئيسي للحاسوب - دائرة مفتوحة","P0686":"مرحل الطاقة الرئيسي - منخفض","P0687":"مرحل الطاقة الرئيسي - مرتفع","P0688":"مرحل الطاقة الرئيسي - إشارة","P0690":"مرحل الطاقة الرئيسي - إشارة مرتفعة","P0691":"مرحل مروحة التبريد 1 - منخفض","P0692":"مرحل مروحة التبريد 1 - مرتفع",
+"P0700":"عطل في نظام التحكم بعلبة السرعات (إشارة من TCM)","P0705":"دائرة حساس مدى علبة السرعات","P0710":"حساس حرارة زيت العلبة","P0715":"حساس سرعة دخول التوربين","P0720":"حساس سرعة الخرج","P0725":"دائرة إشارة دوران المحرك","P0730":"نسبة تروس غير صحيحة","P0731":"نسبة ترس 1 غير صحيحة","P0732":"نسبة ترس 2 غير صحيحة","P0733":"نسبة ترس 3 غير صحيحة","P0734":"نسبة ترس 4 غير صحيحة","P0740":"دائرة قابض محول العزم TCC","P0741":"قابض محول العزم - عالق مفتوح/أداء","P0750":"ملف لولبي للتعشيق A (Shift Solenoid)","P0755":"ملف لولبي للتعشيق B","P0760":"ملف لولبي للتعشيق C","P0770":"ملف لولبي E","P0780":"خطأ في التعشيق",
+"P1000":"دورة اختبار OBD غير مكتملة (طبيعي بعد مسح الأعطاب)",
+"P1101":"حساس تدفق الهواء خارج نطاق الاختبار الذاتي","P1120":"حساس موضع الخانق خارج النطاق المنخفض","P1151":"حساس الأكسجين يشير لخليط فقير (بنك2 حساس1)",
+"P1200":"دائرة التحكم بحاقن الوقود","P1300":"احتراق ناقص متعدد - مستوى انبعاثات","P1336":"تعويض حساس الكرنك لم يتعلم","P1337":"احتراق ناقص أسطوانة 1 - مستوى انبعاثات","P1338":"احتراق ناقص أسطوانة 2 - مستوى انبعاثات","P1339":"احتراق ناقص أسطوانة 3 - مستوى انبعاثات","P1340":"احتراق ناقص أسطوانة 4 - مستوى انبعاثات",
+"P1400":"دائرة صمام EGR (فرق الضغط)","P1500":"دائرة حساس سرعة السيارة - متقطعة",
+"P1600":"فقدان تغذية KAM","P1603":"خطأ داخلي في حاسوب المحرك","P1610":"وحدة المناعة IMMO - خطأ","P1611":"وحدة المناعة - رمز خاطئ / مفتاح غير معروف","P1612":"وحدة المناعة - لا اتصال مع حاسوب المحرك","P1613":"وحدة المناعة - رمز خاطئ في الحاسوب","P1614":"وحدة المناعة - استقبال خاطئ لسلسلة المفتاح",
+"P1690":"عطل ضوء العطل - دائرة","P1693":"عطل مكتشف في وحدة تحكم مرافقة",
+"P2002":"كفاءة فلتر جسيمات الديزل DPF منخفضة (بنك1)","P2004":"سدادات السحب المتغيرة عالقة مفتوحة (بنك1)","P2006":"سدادات السحب عالقة مغلقة (بنك1)","P2008":"دائرة سدادات السحب (IMRC)","P2015":"حساس موضع سدادات السحب - مدى/أداء","P2032":"حساس ضغط العادم - منخفض (DPF)","P2033":"حساس ضغط العادم - مرتفع (DPF)","P2122":"حساس دواسة الوقود D - منخفض","P2123":"حساس دواسة الوقود D - مرتفع","P2127":"حساس دواسة الوقود E - منخفض","P2135":"تعارض حساسي موضع الخانق A/B","P2138":"تعارض حساسي دواسة الوقود D/E","P2177":"النظام فقير خارج التباطؤ - بنك1","P2178":"النظام غني خارج التباطؤ - بنك1","P2191":"النظام فقير عند حمل أعلى - بنك1","P2195":"حساس الأكسجين عالق فقير (بنك1 حساس1)","P2196":"حساس الأكسجين عالق غني (بنك1 حساس1)","P2201":"حساس NOx بنك1 - دائرة","P2203":"حساس NOx - دائرة منخفضة","P2227":"حساس الضغط الجوي - مدى/أداء","P2228":"حساس الضغط الجوي - منخفض","P2229":"حساس الضغط الجوي - مرتفع","P2263":"أداء نظام التوربو/الشحن","P2293":"منظم ضغط الوقود 2 - أداء","P2299":"تعارض دواستي الفرامل والوقود","P2413":"أداء نظام EGR - بنك1","P242F":"فلتر DPF - تراكم رماد (بنك1)","P244A":"ضغط DPF تفاضلي منخفض (بنك1)","P244B":"ضغط DPF تفاضلي مرتفع (بنك1)","P2453":"حساس ضغط DPF - مدى/أداء","P2458":"مدة تجديد DPF","P2459":"تكرار تجديد DPF","P2463":"تراكم سخام مرتفع في DPF","P2500":"مصباح/دائرة مولد L - منخفض","P2501":"دائرة مولد L - مرتفع","P2530":"دائرة مفتاح وضع القيادة","P2610":"عدّاد إطفاء المحرك الداخلي - عطل",
+"U0001":"ناقل CAN عالي السرعة - عطل","U0100":"فقدان الاتصال مع حاسوب المحرك ECM/PCM","U0101":"فقدان الاتصال مع حاسوب علبة السرعات TCM","U0103":"فقدان الاتصال مع حاسوب ناقل الحركة","U0121":"فقدان الاتصال مع حاسوب ABS","U0151":"فقدان الاتصال مع حاسوب الوسائد الهوائية","U0155":"فقدان الاتصال مع لوحة العدادات","U0164":"فقدان الاتصال مع حاسوب المكيف","U0401":"بيانات غير صالحة مستلمة من حاسوب المحرك","U0428":"بيانات غير صالحة من زاوية المقود",
+"B0001":"عطل في دائرة الوسادة الهوائية للسائق","B1000":"عطل داخلي في وحدة التحكم","B1200":"عطل وحدة التحكم بالمناخ","C0035":"حساس سرعة العجلة الأمامية اليسرى","C0040":"حساس سرعة العجلة الأمامية اليمنى","C0045":"حساس سرعة العجلة الخلفية اليسرى","C0050":"حساس سرعة العجلة الخلفية اليمنى","C0265":"مرحل مضخة ABS - دائرة مفتوحة","C1101":"عطل داخلي في وحدة ABS"
+};
+/* Manufacturer-specific, publicly documented (subset). Brand shown per selection. */
+const BRAND_DTC = {
+peugeot:{
+"P1112":"PSA: ضغط هواء الدخول - إشارة متقطعة","P1115":"PSA: تسجيل ضغط الهواء الداخل غير معقول","P1122":"PSA: ضغط هواء الدخول منخفض جداً","P1131":"PSA: إشارة دالة لضغط الهواء الداخل",
+"P1160":"PSA: تعلم موضع الخانق - خطأ","P1161":"PSA: التحكم بموضع الخانق - خطأ","P1167":"PSA: تنظيم الخليط - خطأ","P1181":"PSA: قاطع الوقود عند رفع القدم - خطأ",
+"P1195":"PSA: حساس EGR - إشارة غير معقولة","P1201":"PSA: حاقن 1 - دائرة","P1202":"PSA: حاقن 2 - دائرة","P1203":"PSA: حاقن 3 - دائرة","P1204":"PSA: حاقن 4 - دائرة",
+"P1351":"PSA: مرحل الشمعات/التحكم بالتسخين المسبق - دائرة","P1352":"PSA: شمعة التسخين 1 - دائرة","P1445":"PSA: صمام التطهير EVAP - عطل",
+"P0100":"PSA: مقياس تدفق الهواء - إشارة غير معقولة","P0110":"PSA: حساس حرارة الهواء - ماس كهربائي للأرضي/الموجب أو مفتوح","P0115":"PSA: حساس حرارة الماء - ماس/مفتوح","P0120":"PSA: مسار جهد حساس الخانق 1 - غير معقول","P0220":"PSA: مسار جهد حساس الخانق 2 - غير معقول","P0485":"PSA: توافق تغذية مروحة التبريد","P0504":"PSA: إشارة مفتاح الفرامل - غير معقولة","P0571":"PSA: مفتاح الفرامل - عطل","P0608":"PSA: إخراج حساسات - جهد منخفض","P0609":"PSA: إخراج حساسات - جهد مرتفع","P0685":"PSA: مرحل الطاقة الرئيسي - دائرة مفتوحة","P0691":"PSA: مرحل مروحة سرعة 1 - ماس للأرضي","P0692":"PSA: مرحل مروحة سرعة 1 - ماس للموجب","P0704":"PSA: مفتاح القابض - إشارة غير معقولة","P1612":"PSA: حاسوب BSI - رمز المناعة خاطئ","P1A58":"PSA: تعلم مرجع موضع الخانق",
+"P2178":"PSA: تنظيم الخليط - غني عند سرعات منخفضة","P2191":"PSA: النظام فقير عند حمل أعلى - بنك 1","P2263":"PSA: أداء نظام التوربو - ضغط منخفض","P2299":"PSA: موضع دواسة الفرامل/الخانق غير متوافق","P0234":"PSA: ضغط التوربو مرتفع","P0235":"PSA: حساس ضغط التوربو - دائرة","P0243":"PSA: صمام تفريغ التوربو (wastegate) - دائرة","P0299":"PSA: ضغط التوربو منخفض (underboost)","P0403":"PSA: محرك صمام EGR - دائرة مفتوحة","P0490":"PSA: التحكم بصمام EGR - دائرة مرتفعة/منخفضة","P0470":"PSA: حساس ضغط العادم - دائرة","P0471":"PSA: حساس ضغط العادم - مدى/أداء","P2002":"PSA: كفاءة فلتر جسيمات الديزل DPF منخفضة","P242F":"PSA: فلتر DPF - تراكم رماد","P2453":"PSA: حساس ضغط DPF - دائرة","P2458":"PSA: مدة تجديد DPF","P2463":"PSA: تراكم سخام مرتفع في DPF"
+,
+"P1004":"PSA: إشارة توجيه VVT - إدخال منخفض",
+"P1005":"PSA: إشارة توجيه VVT - عطل دائرة",
+"P1006":"PSA: إشارة توجيه VVT - إدخال مرتفع",
+"P1007":"PSA: إشارة توجيه VVT - نطاق/أداء",
+"P1012":"PSA: إشارة مرجع VVT - عطل دائرة",
+"P1013":"PSA: إشارة مرجع VVT - إدخال مرتفع",
+"P1014":"PSA: إشارة مرجع VVT - نطاق/أداء",
+"P1017":"PSA: إشارة مرجع/توجيه VVT - نطاق/أداء (شائع في 1.6 THP مع تمدد سلسلة التوقيت)",
+"P101A":"PSA: تعلم VVT - عطل دائرة",
+"P101C":"PSA: محرك VVT - جهد منخفض",
+"P101D":"PSA: محرك VVT - عطل دائرة",
+"P101E":"PSA: محرك VVT - نطاق/أداء",
+"P1023":"PSA: فجوة نهايات تعلم محرك VVT كبيرة جداً",
+"P1050":"PSA: نظام رفع الصمامات المتغير (مرحل القيادة) - دائرة مفتوحة",
+"P1064":"PSA: موضع بداية محرك VVT - عطل دائرة",
+"P1067":"PSA: خطأ تحكم مرحل رفع الصمامات - دائرة مفتوحة",
+"P1077":"PSA: حرارة محرك VVT مرتفعة جداً",
+"P1100":"PSA: معيار ضبط موضع صمام EGR",
+"P1101":"PSA: حساس الضغط الجوي - عطل دائرة",
+"P1102":"PSA: حساس رفع إبرة الحاقن"
+},
+renault:{
+"P0110":"Renault: دائرة حساس حرارة الهواء","P0125":"Renault: عدم الوصول لحرارة التشغيل","P0170":"Renault: تصحيح الغنى - عطل","P0201":"Renault: دائرة حاقن 1","P0202":"Renault: دائرة حاقن 2","P0203":"Renault: دائرة حاقن 3","P0204":"Renault: دائرة حاقن 4",
+"P0230":"Renault: دائرة مضخة الوقود الأولية","P0340":"Renault: دائرة حساس الكامات","P0409":"Renault: دائرة حساس موضع EGR","P0443":"Renault: دائرة صمام Canister","P0500":"Renault: إشارة سرعة السيارة","P0560":"Renault: جهد النظام غير صحيح","P0606":"Renault: حاسوب المحرك - عطل داخلي","P0641":"Renault: جهد مرجع الحساسات 1","P0651":"Renault: جهد مرجع الحساسات 2","P0686":"Renault: مرحل الطاقة الرئيسي - منخفض","P0687":"Renault: مرحل الطاقة الرئيسي - مرتفع","P0704":"Renault: إشارة مفتاح القابض","P0850":"Renault: دائرة مفتاح الوضع المحايد","P0914":"Renault: دائرة حساس موضع التعشيق","P1166":"Renault: تصحيح غنى عند التباطؤ","P1335":"Renault: دائرة حاقن 1 - ماس","P1336":"Renault: احتراق ناقص متعدد","P1612":"Renault: وحدة المناعة UCH - رمز خاطئ","P1690":"Renault: دائرة مرحل التشغيل","P2135":"Renault: توافق حساسي موضع الخانق 1/2","P2141":"Renault: دائرة التحكم بصمام EGR","P2228":"Renault: حساس الضغط الجوي - منخفض","P2263":"Renault: أداء التوربو","P2299":"Renault: تعارض إشارتي الفرامل والخانق","P0011":"Renault: متغير توقيت الكامات - متقدم","P0014":"Renault: متغير توقيت الكامات العادم - متقدم","P0238":"Renault: حساس ضغط التوربو - مرتفع","P0299":"Renault: ضغط توربو منخفض","P0380":"Renault: دائرة شمعات التسخين (A)","P0381":"Renault: دائرة شمعات التسخين (B)","P0470":"Renault: حساس ضغط العادم","P0670":"Renault: وحدة تحكم شمعات التسخين - دائرة","P2002":"Renault: كفاءة فلتر DPF","P242F":"Renault: DPF - تراكم رماد","P2463":"Renault: DPF مشبع بالسخام"
+,
+"P1008":"Renault: حساس موضع عمود الكامات (سحب) - إشارة غير صحيحة",
+"P1017":"Renault: مرحل مروحة التبريد (سرعة منخفضة) - دائرة",
+"P1054":"Renault: سخان حساس الأكسجين (بنك1 حساس1) - دائرة",
+"P1059":"Renault: وضع توصيل بدون EGR",
+"P1065":"Renault: مشغل عمود الكامات (بنك1) - دائرة",
+"P1067":"Renault: حساس موضع عمود الكرنك - إشارة غير صحيحة",
+"P106A":"Renault: حساس حرارة زيت المحرك - دائرة",
+"P106C":"Renault: محرك الخانق - عطل",
+"P1077":"Renault: مفتاح دواسة الفرامل - دائرة",
+"P1088":"Renault: التحكم بضغط سكة الوقود - مرتفع جداً",
+"P108B":"Renault: حساس الطرق (بنك2) - دائرة",
+"P10AA":"Renault: وظيفة تحكم جهد تعزيز الحاقنات",
+"P112A":"Renault: تحكم ضغط عادم التوربو",
+"P1138":"Renault: شمعة تسخين الوقود 1",
+"P1173":"Renault: حساس سرعة صمام تحكم ضغط التوربو",
+"P11C3":"Renault: تحكم ضغط توربو الضغط العالي - جسر H",
+"P11C5":"Renault: حساس الحرارة بين مبردي EGR عالي الضغط",
+"P11CE":"Renault: تعلم إزاحة ضغط التوربو",
+"P1215":"Renault: حرارة مرتفعة قبل فلتر الجسيمات",
+"P1431":"Renault: فلتر الجسيمات DPF مسدود",
+"P1451":"Renault: ضغط تفاضلي EGR منخفض الضغط",
+"P1455":"Renault: مفتاح التجديد الإجباري DPF على لوحة القيادة",
+"P1482":"Renault: حساس موضع لاف العادم",
+"P1501":"Renault: مبرد EGR منخفض الضغط",
+"P1546":"Renault: مراقبة حرارة العادم قبل فلتر الجسيمات",
+"P15CF":"Renault: حساس جسيمات العادم",
+"P15D9":"Renault: كفاءة حساس جسيمات العادم",
+"P16BC":"Renault: ثيرموستات المحرك - حرارة منخفضة",
+"P1889":"Renault: لاف هواء السحب"
+},
+mercedes:{
+"P0100":"Mercedes: مقياس الهواء (B2/5) - عطل","P0105":"Mercedes: حساس ضغط الهواء الداخل","P0110":"Mercedes: حساس حرارة الهواء الداخل (B17/8)","P0115":"Mercedes: حساس حرارة سائل التبريد (B11/4)","P0120":"Mercedes: حساس قيمة دواسة الخانق (B37)","P0130":"Mercedes: حساس الأكسجين قبل الحفاز (G3/3)","P0135":"Mercedes: سخان حساس الأكسجين (G3/3)","P0136":"Mercedes: حساس الأكسجين بعد الحفاز (G3/4)","P0170":"Mercedes: تصحيح الوقود - عطل","P0201":"Mercedes: صمام حاقن أسطوانة 1 (Y62)","P0300":"Mercedes: احتراق ناقص - عدة أسطوانات","P0301":"Mercedes: احتراق ناقص - أسطوانة 1","P0302":"Mercedes: احتراق ناقص - أسطوانة 2","P0303":"Mercedes: احتراق ناقص - أسطوانة 3","P0304":"Mercedes: احتراق ناقص - أسطوانة 4","P0325":"Mercedes: حساس الطرق (A16/1)","P0335":"Mercedes: حساس عداد الدوران/الكرنك (L5)","P0341":"Mercedes: حساس الكامات (B6/1) - مدى/أداء","P0410":"Mercedes: نظام الحقن الثانوي للهواء","P0420":"Mercedes: كفاءة الحفاز","P0443":"Mercedes: صمام تطهير خزان الوقود (Y58/1)","P0500":"Mercedes: إشارة سرعة السيارة","P0560":"Mercedes: جهد النظام","P0600":"Mercedes: خطأ CAN","P0605":"Mercedes: خطأ ذاكرة حاسوب ME","P0705":"Mercedes: إشارة نطاق علبة السرعات","P0805":"Mercedes: حساس موضع القابض","P1350":"Mercedes: خطأ في التعرف على الأسطوانة","P1400":"Mercedes: صمام EGR (Y27/9)","P1420":"Mercedes: مضخة الهواء الثانوي","P1519":"Mercedes: عمود الكامات - التحكم بالتوقيت","P1525":"Mercedes: ملف لولبي لضبط الكامات (Y49/1)","P1560":"Mercedes: كابل التسخين المسبق","P1580":"Mercedes: محرك الخانق (M16/6)","P1611":"Mercedes: مفتاح الإشعال - اتصال المناعة","P1630":"Mercedes: جهد البطارية","P1747":"Mercedes: خطأ CAN مع حاسوب EGS/علبة السرعات","P1856":"Mercedes: خطأ في التعرف على موضع المحدد","P2004":"Mercedes: سدادات سحب متغيرة عالقة مفتوحة","P2006":"Mercedes: سدادات سحب عالقة مغلقة","P2015":"Mercedes: حساس موضع سدادات السحب","P2032":"Mercedes: حساس ضغط العادم DPF","P22xx":"—","P2203":"Mercedes: حساس NOx - دائرة","P2463":"Mercedes: فلتر DPF مشبع","P2510":"Mercedes: مرحل حاسوب المحرك"
+,
+"P1032":"Mercedes: حساسا الأكسجين قبل المحول الحفاز مبدلان",
+"P1074":"Mercedes: مشغل سدادة حركة الشحن (بنك 1) - ماس للأرضي",
+"P1075":"Mercedes: مشغل سدادة حركة الشحن (بنك 1) - عطل كهربائي",
+"P1105":"Mercedes: حساس الضغط الجوي",
+"P1116":"Mercedes: قيم لامبدا غير معقولة",
+"P1129":"Mercedes: صمام تنظيم الضغط Y74",
+"P1141":"Mercedes: جهد ضغط السكة مرتفع جداً",
+"P1142":"Mercedes: جهد ضغط السكة منخفض جداً",
+"P1144":"Mercedes: تنظيم ضغط سكة الوقود",
+"P1176":"Mercedes: حساس ضغط الزيت B10 - عطل",
+"P1186":"Mercedes: قاطع الوقود الأمني",
+"P1188":"Mercedes: عنصر إيقاف مضخة الضغط العالي",
+"P1224":"Mercedes: تحكم جرعة الوقود",
+"P1225":"Mercedes: تحكم ضغط السحب",
+"P1228":"Mercedes: مضخة الحقن عند حد الكمية القصوى",
+"P1231":"Mercedes: خطأ اتصال مع إلكترونيات مضخة الحقن",
+"P1355":"Mercedes: صمام فصل الأسطوانات Y80 لا يغلق",
+"P1366":"Mercedes: حساس الضغط الجوي / صمام تبديل لاف العادم Y93",
+"P1480":"Mercedes: دائرة شمعة التسخين - عطل",
+"P1482":"Mercedes: دائرة شمعة التسخين - عطل (2)",
+"P1492":"Mercedes: لاف العادم",
+"P1470":"Mercedes: خلل في ضغط السحب أو التحكم بضغط الشحن (توربو)",
+"P1622":"Mercedes: صمام إيقاف مضخة الحقن",
+"P1660":"Mercedes: قاطع الوقود الأمني مفعل",
+"P1698":"Mercedes: فصل ضاغط المكيف",
+"P1955":"Mercedes: اتصال وحدة التحكم بالشمعات 2 - نطاق/أداء"
+}
+};
+/* ======= DTC repair hints (general public workshop knowledge, not OEM data) ======= */
+const DTC_HINTS={
+"P0300":"الأسباب الشائعة: بواجي تالفة، ملفات إشعال ضعيفة، تسرب هواء، حاقن مسدود. افحص البواجي أولاً ثم بدّل ملفات الإشعال بين الأسطوانات ولاحظ انتقال العطل.",
+"P0301":"بدّل بوجي وملف إشعال الأسطوانة 1 مع أسطوانة أخرى: إذا انتقل العطل فالقطعة هي السبب، وإلا افحص الحاقن وضغط الأسطوانة.",
+"P0302":"مثل P0301 لكن للأسطوانة 2.","P0303":"مثل P0301 لكن للأسطوانة 3.","P0304":"مثل P0301 لكن للأسطوانة 4.",
+"P0171":"خليط فقير: تسرب هواء بعد MAF (خراطيم/جوانات)، MAF متسخ، ضغط وقود ضعيف. رشّ منظفاً حول الخراطيم والمجمع ولاحظ تغيّر الدوران.",
+"P0172":"خليط غني: MAF متسخ/تالف، حاقن يقطر، ضغط وقود مرتفع، فلتر هواء مسدود.",
+"P0128":"الثرموستات عالق مفتوح غالباً: المحرك لا يسخن. غيّر الثرموستات وتأكد من مستوى سائل التبريد.",
+"P0401":"تدفق EGR غير كافٍ: صمام متسخ بالسخام (شائع جداً في الديزل) أو ممرات مسدودة. نظّف الصمام والممرات.",
+"P0402":"تدفق EGR زائد: الصمام عالق مفتوحاً. نظّفه أو غيّره.",
+"P0409":"دائرة حساس موضع EGR: تأكد من القابس والأسلاك ثم نظّف/غيّر الصمام.",
+"P0420":"كفاءة الحفاز منخفضة: غالباً حفاز مستهلك، لكن تأكد أولاً من سلامة حساسي الأكسجين وعدم وجود احتراق ناقص يقتل الحفاز.",
+"P0299":"ضغط توربو منخفض: خرطوم مثقوب/منفصل (شائع)، wastegate عالق، تسرب في المبرد. افحص الخراطيم باللمس والصوت. في رينو dCi مع استهلاك زيت: غالباً توربو تضرر من انسداد مصفاة حوض الزيت — افحصها قبل تبديل التوربو.",
+"P0234":"ضغط توربو مرتفع: wastegate عالق مغلقاً أو حساس ضغط تالف.",
+"P2463":"DPF ممتلئ بالسخام: سق على الطريق السريع 20-30 دقيقة بدوران مرتفع لتحفيز التجديد. إن تكرر: تنظيف أو تغيير الفلتر. سببه الشائع قيادة مدينة قصيرة فقط.",
+"P242F":"تراكم رماد في DPF (لا يحترق بالتجديد): تنظيف الفلتر خارجياً أو تغييره.",
+"P0380":"دائرة شمعات التسخين: افحص الشمعات بالأومميتر (≈1 أوم) والمرحل والفيوز. عطل شائع شتاءً في الديزل.",
+"P0670":"وحدة تحكم شمعات التسخين: افحص التغذية والمرحل/الوحدة. في الديزل افحص الشمعات نفسها أولاً — شمعة محروقة تسحب تياراً زائداً وتتلف الوحدة.",
+"P1351":"PSA: دائرة مرحل التسخين المسبق — افحص المرحل والفيوز والشمعات.",
+"P1352":"PSA: شمعة تسخين — افحصها بالأومميتر وغيّر التالفة.",
+"P0191":"حساس ضغط سكة الوقود مدى/أداء: عطل شائع في الديزل يمنع التشغيل. افحص القابس ثم غيّر الحساس.",
+"P0087":"ضغط وقود منخفض: فلتر وقود مسدود، مضخة ضعيفة، حساس ضغط، دخول هواء للخط. ابدأ بفلتر الوقود. في رينو 1.5 dCi الأسباب المعتادة: المضخة عالية الضغط، الفلتر، ومنظم الضغط.",
+"P0562":"جهد منخفض: بطارية ضعيفة أو مولد لا يشحن. قس والمحرك يعمل: يجب 13.5-14.5V.",
+"P0563":"جهد مرتفع: منظم المولد تالف غالباً.",
+"P0115":"دائرة حساس حرارة الماء: قابس أو سلك مقطوع أو الحساس. قراءة -40° تعني دائرة مفتوحة.",
+"P0117":"حساس حرارة الماء - إشارة منخفضة: ماس كهربائي أو حساس تالف؛ الحاسوب يظن المحرك حاراً جداً.",
+"P0340":"حساس الكامات: قابس/سلك أو الحساس. السيارة قد تتأخر في التشغيل.",
+"P0335":"حساس الكرنك: عطل شائع يسبب توقف المحرك فجأة وعدم تشغيله. افحص القابس والمقاومة. شائع جداً في رينو كليو/ميغان وإصلاحه رخيص.",
+"P0500":"حساس سرعة السيارة: في كثير من السيارات تأتي الإشارة من ABS — عطل حساس عجلة يُشعل هذا الرمز مع ABS.",
+"P0700":"إشارة عامة من حاسوب العلبة: اقرأ أعطاب TCM بجهاز يدعم علبة السرعات.",
+"P1611":"المناعة لا تعرف المفتاح: جرّب المفتاح الاحتياطي أو أعد البرمجة عند مختص.",
+"P0100":"دائرة MAF: قابس، أسلاك، أو الحساس. نظّف MAF ببخاخ مخصص أولاً (لا تلمس السلك).",
+"P0101":"MAF مدى/أداء: نظّف الحساس، افحص تسرب الهواء وفلتر الهواء.",
+"P0130":"دائرة حساس الأكسجين الأمامي: قابس أو حساس تالف.",
+"P0133":"حساس الأكسجين بطيء الاستجابة: الحساس هرِم، غيّره (عمره النمطي ~150 ألف كم).",
+"P0135":"سخان حساس الأكسجين: افحص فيوز السخان ومقاومته (عادة 2-14 أوم).",
+"P0442":"تسرب EVAP صغير: غطاء خزان الوقود أولاً (أحكمه حتى الطقسة)، ثم خراطيم التبخير.",
+"P0455":"تسرب EVAP كبير: غطاء الخزان مفقود/تالف أو خرطوم منقطع.",
+"P0606":"معالج الحاسوب: تأكد من التغذية والأرضي أولاً؛ غالباً يحتاج الحاسوب إصلاحاً أو تغييراً.",
+"P2263":"أداء التوربو: افحص خراطيم الضغط و wastegate وصمام التحكم.",
+"P0011":"توقيت كامات متقدم: زيت متسخ أو منخفض (شائع جداً)، ملف VVT عالق، سلسلة/سير ممدود. ابدأ بتغيير الزيت وفلتره.",
+"P0016":"عدم تطابق كرنك/كامات: سير/سلسلة التوقيت قفزت سنّاً — لا تُشغّل المحرك قبل الفحص، خطر تلف الصمامات.",
+"P0506":"تباطؤ منخفض: نظّف جسم الخانق ومحرك التباطؤ وافحص تسرب الهواء.",
+"P0507":"تباطؤ مرتفع: تسرب هواء بعد الخانق غالباً أو جسم خانق يحتاج تعليماً.",
+"P2135":"تعارض حساسي الخانق: نظّف جسم الخانق والقابس؛ إن استمر غيّره.",
+"P0201":"دائرة حاقن 1: افحص القابس ومقاومة الحاقن (بنزين ≈12-16 أوم) ثم الأسلاك حتى الحاسوب. في رينو 1.5 dCi (حاقنات Delphi/Siemens) الحاقنات تتآكل كثيراً، وبعد التبديل يلزم إدخال رموز الحاقنات الجديدة.",
+"P0202":"دائرة حاقن 2: مثل P0201.","P0203":"دائرة حاقن 3: مثل P0201.","P0204":"دائرة حاقن 4: مثل P0201.",
+"P0560":"جهد النظام غير طبيعي: افحص البطارية والمولد والكابلات الرئيسية والأرضي.",
+"P0620":"دائرة التحكم بالمولد: افحص قابس المولد والمولد نفسه.",
+"U0100":"فقدان الاتصال مع حاسوب المحرك: افحص فيوزات الحاسوب وخطوط CAN قبل أي تغيير."
+,
+"P0116":"حساس حرارة الماء يعطي قراءة غير منطقية: افحص القابس ومستوى الماء؛ حساس رخيص وشائع التلف.",
+"P0118":"دائرة حساس حرارة الماء مرتفعة (ماس أو انقطاع): المروحة تشتغل دائماً والاستهلاك يرتفع.",
+"P0121":"حساس الخانق خارج المدى: نظّف جسم الخانق وأعد التعلم (كونتاكت دقائق دون تشغيل).",
+"P0134":"حساس الأكسجين لا يتبدل (عالق): تأكد أن المحرك ساخن؛ إن بقي ثابتاً فالحساس تالف.",
+"P0174":"خليط فقير بنك 2: نفس أسباب P0171 في الجهة الثانية.",
+"P0222":"حساس دواسة الوقود - إشارة منخفضة: افحص القابس (ماء وأكسدة شائعة) قبل تبديل الدواسة.",
+"P0327":"حساس الطرق - إشارة منخفضة: افحص القابس؛ تلفه يخفض الأداء ويرفع الاستهلاك قليلاً.",
+"P0336":"حساس الكرنك خارج المدى: فجوة الحساس أو أسنان القرص متسخة/تالفة.",
+"P0341":"حساس الكامات خارج المدى: تحقق من توقيت السير/السلسلة قبل تبديل الحساس.",
+"P0480":"مرحل مروحة التبريد سرعة 1: افحص الفيوز والمرحل قبل المروحة نفسها.",
+"P0600":"خطأ اتصال CAN: قابس مؤكسد أو سلك مقطوع بين الحواسب؛ ابدأ بالفيشات والأرضي.",
+"P0263":"خلل توازن أسطوانة 1: حاقن ضعيف أو ضغط أسطوانة ناقص — اختبار ضغط يحسمها.",
+"P2002":"كفاءة فلتر الجسيمات ناقصة: حساس الضغط التفاضلي أو الفلتر نفسه؛ قم بتجديد أولاً.",
+"P242F":"تراكم رماد DPF: الرماد لا يزول بالتجديد — تنظيف الفلتر خارجياً أو تبديله."
+};
+
+/* ================= OBD PIDs ================= */
+const PIDS = [
+ {pid:"04",name:"حمل المحرك المحسوب",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"05",name:"حرارة سائل التبريد",unit:"°C",bytes:1,f:d=>d[0]-40,min:-40,max:140,alarm:"hot"},
+ {pid:"06",name:"تصحيح الوقود قصير المدى بنك 1",unit:"%",bytes:1,f:d=>(d[0]-128)*100/128,min:-100,max:100},
+ {pid:"07",name:"تصحيح الوقود طويل المدى بنك 1",unit:"%",bytes:1,f:d=>(d[0]-128)*100/128,min:-100,max:100},
+ {pid:"0B",name:"ضغط الهواء في السحب",unit:"kPa",bytes:1,f:d=>d[0],min:0,max:255},
+ {pid:"0C",name:"دوران المحرك",unit:"rpm",bytes:2,f:d=>(256*d[0]+d[1])/4,min:0,max:8000},
+ {pid:"0D",name:"سرعة السيارة",unit:"km/h",bytes:1,f:d=>d[0],min:0,max:255},
+ {pid:"0E",name:"تقدم توقيت الإشعال",unit:"°",bytes:1,f:d=>d[0]/2-64,min:-64,max:64},
+ {pid:"0F",name:"حرارة هواء السحب",unit:"°C",bytes:1,f:d=>d[0]-40,min:-40,max:215},
+ {pid:"10",name:"تدفق الهواء MAF",unit:"g/s",bytes:2,f:d=>(256*d[0]+d[1])/100,min:0,max:655},
+ {pid:"11",name:"موضع الخانق",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"14",name:"حساس الأكسجين بنك1-حساس1 (جهد)",unit:"V",bytes:2,f:d=>d[0]*0.005,min:0,max:1.275},
+ {pid:"15",name:"حساس الأكسجين بنك1-حساس2 (جهد)",unit:"V",bytes:2,f:d=>d[0]*0.005,min:0,max:1.275},
+ {pid:"1F",name:"مدة عمل المحرك منذ التشغيل",unit:"ث",bytes:2,f:d=>256*d[0]+d[1],min:0,max:65535},
+ {pid:"21",name:"المسافة منذ إشعال MIL",unit:"km",bytes:2,f:d=>256*d[0]+d[1],min:0,max:65535},
+ {pid:"22",name:"ضغط سكة الوقود (نسبي)",unit:"kPa",bytes:2,f:d=>(256*d[0]+d[1])*0.079,min:0,max:5177},
+ {pid:"23",name:"ضغط سكة الوقود (ديزل)",unit:"kPa",bytes:2,f:d=>(256*d[0]+d[1])*10,min:0,max:655350},
+ {pid:"2C",name:"صمام EGR المأمور",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100,diesel:1},
+ {pid:"2D",name:"خطأ صمام EGR",unit:"%",bytes:1,f:d=>(d[0]-128)*100/128,min:-100,max:100,diesel:1},
+ {pid:"2F",name:"مستوى الوقود",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"30",name:"عمليات تسخين منذ مسح الأعطاب",unit:"مرة",bytes:1,f:d=>d[0],min:0,max:255},
+ {pid:"31",name:"المسافة منذ مسح الأعطاب",unit:"km",bytes:2,f:d=>256*d[0]+d[1],min:0,max:65535},
+ {pid:"33",name:"الضغط الجوي",unit:"kPa",bytes:1,f:d=>d[0],min:0,max:255},
+ {pid:"3C",name:"حرارة المحول الحفاز بنك1",unit:"°C",bytes:2,f:d=>(256*d[0]+d[1])/10-40,min:-40,max:6513},
+ {pid:"42",name:"جهد وحدة التحكم",unit:"V",bytes:2,f:d=>(256*d[0]+d[1])/1000,min:0,max:65},
+ {pid:"43",name:"حمل المحرك المطلق",unit:"%",bytes:2,f:d=>(256*d[0]+d[1])*100/255,min:0,max:25700},
+ {pid:"44",name:"نسبة التكافؤ المأمورة (لامبدا)",unit:"λ",bytes:2,f:d=>(256*d[0]+d[1])/32768,min:0,max:2},
+ {pid:"45",name:"موضع الخانق النسبي",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"46",name:"حرارة الهواء المحيط",unit:"°C",bytes:1,f:d=>d[0]-40,min:-40,max:215},
+ {pid:"47",name:"موضع الخانق المطلق B",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"49",name:"دواسة الوقود D",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"4C",name:"مشغل الخانق المأمور",unit:"%",bytes:1,f:d=>d[0]*100/255,min:0,max:100},
+ {pid:"5C",name:"حرارة زيت المحرك",unit:"°C",bytes:1,f:d=>d[0]-40,min:-40,max:210},
+ {pid:"5E",name:"معدل استهلاك الوقود",unit:"L/h",bytes:2,f:d=>(256*d[0]+d[1])/20,min:0,max:3212},
+ {pid:"6D",name:"ضغط نظام الوقود العالي",unit:"kPa",bytes:2,f:d=>(256*d[0]+d[1])*10,min:0,max:655350,diesel:1},
+ {pid:"73",name:"ضغط غاز العادم",unit:"kPa",bytes:2,f:d=>(256*d[0]+d[1])/100,min:0,max:655,diesel:1},
+ {pid:"74",name:"سرعة دوران التوربو",unit:"rpm",bytes:2,f:d=>(256*d[0]+d[1])*10,min:0,max:655350,diesel:1},
+ {pid:"78",name:"حرارة غاز العادم بنك1",unit:"°C",bytes:2,f:d=>(256*d[0]+d[1])/10-40,min:-40,max:6513,diesel:1},
+ {pid:"7A",name:"ضغط تفاضلي DPF بنك1",unit:"kPa",bytes:2,f:d=>(256*d[0]+d[1])/100,min:0,max:655,diesel:1},
+ {pid:"7C",name:"حرارة DPF",unit:"°C",bytes:2,f:d=>(256*d[0]+d[1])/10-40,min:-40,max:6513,diesel:1},
+ {pid:"A6",name:"عدّاد الكيلومترات OBD",unit:"km",bytes:4,f:d=>((d[0]<<24)|(d[1]<<16)|(d[2]<<8)|d[3])/10,min:0,max:429496729},
+];
+const FUEL_TYPES={1:"بنزين",2:"ميثانول",3:"إيثانول",4:"ديزل",5:"غاز LPG",6:"غاز CNG",7:"بروبان",8:"كهربائي",9:"ثنائي بنزين/إيثانول",17:"هجين بنزين",18:"هجين ديزل",23:"كهربائي بالكامل"};
+const MONITORS_SPARK=[["المكونات",0],["نظام الوقود",1],["الاحتراق الناقص",2],["نظام EGR",7],["سخان حساس الأكسجين",5],["حساس الأكسجين",5],["الهواء الثانوي",6],["نظام EVAP",9],["المحول الحفاز",9],["حفاز التسخين",10]];
+
+/* ================= LOG ================= */
+const logEl=document.getElementById("log");
+function log(s){logEl.textContent+=(logEl.textContent?"\n":"")+s; logEl.scrollTop=logEl.scrollHeight;}
+
+/* ================= TRANSPORTS ================= */
+let transport=null, simMode=false;
+
+async function openSerial(){
+ if(!navigator.serial){alert("هذا المتصفح لا يدعم Web Serial. استعمل Chrome/Edge على الكمبيوتر، أو التطبيق المثبت.");return null;}
+ const port=await navigator.serial.requestPort();
+ await port.open({baudRate:38400});
+ return {
+   kind:"USB",
+   reader:null,
+   async write(s){const w=port.writable.getWriter();await w.write(new TextEncoder().encode(s));w.releaseLock();},
+   async readUntil(ch,timeout=4000){
+     const r=port.readable.getReader();let buf="";const t0=Date.now();
+     try{while(Date.now()-t0<timeout){const {value,done}=await r.read();if(done)break;buf+=new TextDecoder().decode(value);if(buf.includes(ch))break;}}
+     finally{r.releaseLock();}
+     return buf;
+   },
+   async close(){try{await port.close();}catch(e){}}
+ };
+}
+async function openBLE(){
+ /* Android APK (Capacitor): native BLE plugin */
+ if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BluetoothLe){
+   return openBLECap();
+ }
+ if(!navigator.bluetooth){alert("هذا المتصفح لا يدعم Web Bluetooth. استعمل Chrome على الكمبيوتر/أندرويد، أو التطبيق المثبت.");return null;}
+ const services=["0000fff0-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","6e400001-b5a3-f393-e0a9-e50e24dcca9e"];
+ const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:services});
+ const server=await dev.gatt.connect();
+ let chr=null;
+ for(const su of services){try{const svc=await server.getPrimaryService(su);const chs=await svc.getCharacteristics();for(const c of chs){if(c.properties.write||c.properties.writeWithoutResponse){chr=c;break;}}if(chr)break;}catch(e){}}
+ if(!chr)throw new Error("لم أجد قناة كتابة BLE في هذا المحول");
+ let buf="";let waiter=null;
+ chr.addEventListener("characteristicvaluechanged",e=>{buf+=new TextDecoder().decode(e.target.value);if(waiter&&buf.includes(waiter.ch)){const b=buf;buf="";waiter.res(b);waiter=null;}});
+ await chr.startNotifications();
+ return {
+   kind:"بلوتوث",
+   async write(s){buf="";await chr.writeValue(new TextEncoder().encode(s));},
+   async readUntil(ch,timeout=5000){
+     if(buf.includes(ch)){const b=buf;buf="";return b;}
+     return new Promise(res=>{waiter={ch,res};setTimeout(()=>{if(waiter){const b=buf;buf="";waiter=null;res(b);}},timeout);});
+   },
+   async close(){try{dev.gatt.disconnect();}catch(e){}}
+ };
+}
+
+/* Capacitor native BLE bridge (@capacitor-community/bluetooth-le) — untested on hardware */
+async function openBLECap(){
+ const BLE=window.Capacitor.Plugins.BluetoothLe;
+ await BLE.initialize({androidNeverForLocation:true});
+ const dev=await BLE.requestDevice({allowDuplicates:false});
+ await BLE.connect(dev.deviceId);
+ const svcs=await BLE.getServices(dev.deviceId);
+ let found=null;
+ for(const s of svcs){
+   for(const c of s.characteristics){
+     if((c.properties.write||c.properties.writeWithoutResponse)&&c.properties.notify){found={svc:s.uuid,chr:c.uuid};break;}
+   }
+   if(found)break;
+ }
+ if(!found){for(const s of svcs){for(const c of s.characteristics){if(c.properties.write||c.properties.writeWithoutResponse){found={svc:s.uuid,chr:c.uuid};break;}}if(found)break;}}
+ if(!found)throw new Error("لم أجد قناة BLE مناسبة في هذا المحول");
+ let buf="";let waiter=null;
+ await BLE.addListener("notification|"+dev.deviceId+"|"+found.svc+"|"+found.chr,e=>{
+   const bytes=new Uint8Array(e.value.buffer||e.value);
+   buf+=new TextDecoder().decode(bytes);
+   if(waiter&&buf.includes(waiter.ch)){const b=buf;buf="";waiter.res(b);waiter=null;}
+ });
+ try{await BLE.startNotifications(dev.deviceId,found.svc,found.chr);}catch(e){}
+ return {
+   kind:"بلوتوث (تطبيق)",
+   async write(s){
+     buf="";
+     const bytes=new TextEncoder().encode(s);
+     for(let i=0;i<bytes.length;i+=20){
+       const chunk=bytes.slice(i,i+20);
+       await BLE.write(dev.deviceId,found.svc,found.chr,new DataView(chunk.buffer,chunk.byteOffset,chunk.byteLength));
+     }
+   },
+   async readUntil(ch,timeout=6000){
+     if(buf.includes(ch)){const b=buf;buf="";return b;}
+     return new Promise(res=>{waiter={ch,res};setTimeout(()=>{if(waiter){const b=buf;buf="";waiter=null;res(b);}},timeout);});
+   },
+   async close(){try{await BLE.disconnect(dev.deviceId);}catch(e){}}
+ };
+}
+
+/* ================= ELM327 SIMULATOR =================
+   A virtual ELM327 v1.5 on a virtual car, used to test the whole
+   command engine without hardware. Three virtual cars available. */
+const SIM_CARS={
+ peugeot:{name:"Peugeot 307 1.6 HDi (2006)",vin:"VF33C9HZC84123456",calid:"EDC16C34-PSA",mil:true,
+   dtcs:["P0401","P1351","P2463"],pending:["P0299"],
+   pids:{"04":"3C","05":"5A","06":"80","07":"82","0B":"65","0C":"0AF0","0D":"00","0E":"80","0F":"4E","10":"03E8","11":"2E","2F":"80","31":"0042","33":"62","42":"39CE","46":"50","5C":"6E","A6":"02AB1CD0"}},
+ renault:{name:"Renault Megane II 1.5 dCi (2008)",vin:"VF1BZ0G0636123456",calid:"EDC15C3-RN",mil:true,
+   dtcs:["P0380","P0409"],pending:[],
+   pids:{"04":"38","05":"58","06":"84","07":"80","0B":"63","0C":"09C4","0D":"00","0E":"80","0F":"4C","10":"0384","11":"2A","2F":"99","31":"001E","33":"63","42":"3A66","46":"52","5C":"70","A6":"018F3A20"}},
+ mercedes:{name:"Mercedes C200 CDI W203 (2003)",vin:"WDB2030071A123456",calid:"CR61-MB",mil:false,
+   dtcs:[],pending:["P1400"],
+   pids:{"04":"40","05":"5C","06":"80","07":"80","0B":"66","0C":"0BB8","0D":"00","0E":"80","0F":"50","10":"0400","11":"30","2F":"70","31":"0000","33":"62","42":"3A98","46":"54","5C":"72","A6":"010E8C00"}},
+ generic:{name:"سيارة OBD2 عامة (2012)",vin:"1HGCM82633A123456",calid:"GENERIC-ECU",mil:true,
+   dtcs:["P0300","P0420"],pending:["P0171"],
+   pids:{"04":"3F","05":"5B","51":"01","06":"81","07":"7F","0B":"64","0C":"0A8C","0D":"00","0E":"82","0F":"4F","10":"03C0","11":"2C","2F":"8A","31":"0078","33":"63","42":"3A20","46":"53","5C":"71","A6":"00C35B00"}},
+ truck:{name:"Mercedes Actros MP3 (2012) — شاحنة J1939",vin:"WDB9340321L123456",calid:"MR-PLD",mil:true,
+   dtcs:[],pending:[],
+   pids:{},
+   j1939:{mil:true,
+     dm1:[[102,2,3],[157,0,1],[641,4,12],[3226,4,5]],
+     pgns:{
+       "F004":[0xF0,0x7D,0x00,0x00,0x00,0x19,0x00,0x00],
+       "FEEE":[0x5A,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF],
+       "FEE9":[0xFF,0xA0,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF],
+       "F003":[0xFF,0x7D,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF],
+       "FEF6":[0xFF,0x3C,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF],
+       "FEEF":[0xFF,0xFF,0xFF,0x41,0xFF,0xFF,0xFF,0xFF],
+       "FEE5":[0x80,0xC4,0x03,0x00,0xFF,0xFF,0xFF,0xFF]
+     }}}
+};
+function makeSim(carKey){
+ let car=SIM_CARS[carKey]||SIM_CARS.generic;
+ /* shared values for the extended v2 PID set */
+ const extra={"14":"6600","15":"3300","1F":"012C","21":"012C","22":"9C40","23":"61A8","2C":"40","2D":"82","30":"14","3C":"0FA0","43":"00C8","44":"8000","45":"33","47":"30","49":"2E","4C":"2E","5E":"0064","51":"04","6D":"61A8","73":"1770","74":"4E20","78":"157C","7A":"00C8","7C":"1388"};
+ car={...car,pids:{...extra,...car.pids}};
+ let echo=true, headers=true, spaces=true, proto="0", cleared=false;
+ const j=car.j1939||null;
+ function fmt(bytes,header){
+   let b=bytes.map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(spaces?" ":"");
+   return (headers?"7E8 ":"")+b;
+ }
+ function dtcBytes(codes){
+   let out=[];
+   for(const c of codes){
+     const v=parseInt(c.slice(1),16);
+     let first={P:0,C:1,B:2,U:3}[c[0]]<<6 | ((v>>12)&3)<<4 | ((v>>8)&0xF);
+     out.push(first,(v&0xFF));
+   }
+   if(out.length===0)out=[0,0];
+   while(out.length%2)out.push(0);
+   return out;
+ }
+ function respond(raw){
+   const cmd=raw.trim().toUpperCase().replace(/[\r\n>\s]+$/,"").trim();
+   if(cmd==="")return ">";
+   if(cmd.startsWith("AT")){
+     if(cmd==="ATZ")return (echo?"ATZ\r":"")+"ELM327 v1.5\r>";
+     if(cmd==="ATE0"){echo=false;return "OK\r>";}
+     if(cmd==="ATE1"){echo=true;return "OK\r>";}
+     if(cmd==="ATH0"){headers=false;return "OK\r>";}
+     if(cmd==="ATH1"){headers=true;return "OK\r>";}
+     if(cmd==="ATS0"){spaces=false;return "OK\r>";}
+     if(cmd==="ATS1"){spaces=true;return "OK\r>";}
+     if(cmd==="ATL0"||cmd==="ATL1"||cmd==="ATM0"||cmd==="ATAL")return "OK\r>";
+     if(cmd.startsWith("ATSP")){proto=cmd.slice(4);return "OK\r>";}
+     if(cmd.startsWith("ATSH"))return "OK\r>";
+     if(cmd==="ATDP"&&proto==="A")return "SAE J1939 (CAN 29bit/250k)\r>";
+     if(cmd==="ATI")return "ELM327 v1.5\r>";
+     if(cmd==="ATRV")return "12.6V\r>";
+     if(cmd==="ATDP")return "AUTO, ISO 15765-4 (CAN 11/500)\r>";
+     if(cmd==="ATDPN")return "A6\r>";
+     if(cmd.startsWith("AT"))return "OK\r>";
+   }
+   const c=cmd.replace(/\s/g,"");
+   const pref=echo?raw.trim().toUpperCase()+"\r":"";
+   /* ---- J1939 request/response (protocol A): send = requested PGN (3 bytes LSB first) ---- */
+   if(proto==="A"&&j&&/^[0-9A-F]{6}$/.test(c)){
+     const req=(parseInt(c.slice(0,2),16))|(parseInt(c.slice(2,4),16)<<8)|(parseInt(c.slice(4,6),16)<<16);
+     const key=req.toString(16).toUpperCase();
+     let data=null;
+     if(key==="FECA"){
+       const lamp=(j.mil?0x50:0x00);
+       data=[lamp,0x00];
+       for(const [spn,fmi,oc] of j.dm1){
+         data.push(spn&0xFF,(spn>>8)&0xFF,(((spn>>16)&7)<<5)|(fmi&0x1F),oc&0x7F);
+       }
+     }else if(key==="FEEB"){
+       data=[...(car.vin||"").split("").map(ch=>ch.charCodeAt(0))];
+     }else if(j.pgns[key]){
+       data=j.pgns[key];
+     }
+     if(data){
+       const id=(0x18000000|(req<<8)|0x55)>>>0;
+       const idh=id.toString(16).toUpperCase().padStart(8,"0");
+       return pref+idh+" "+data.map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(spaces?" ":"")+"\r>";
+     }
+     return pref+"NO DATA\r>";
+   }
+   function hexResp(service,bytes){
+     return pref+fmt([0x40+service,...bytes])+"\r>";
+   }
+   if(c==="0100")return hexResp(1,[0x00,0xBE,0x3F,0xB8,0x03]);
+   if(c==="0120")return hexResp(1,[0x20,0xE0,0x1B,0xA0,0x11]);
+   if(c==="0140")return hexResp(1,[0x40,0x7E,0x90,0x80,0x15]);
+   if(c==="0160")return hexResp(1,[0x60,0x00,0x08,0x31,0x51]);
+   if(c==="0180")return hexResp(1,[0x80,0x00,0x00,0x00,0x01]);
+   if(c==="01A0")return hexResp(1,[0xA0,0x04,0x00,0x00,0x00]);
+   if(c==="0600")return hexResp(6,[0x00,0xFF,0x00,0x00,0x00]);
+   if(/^060[1-8]$/.test(c)){
+     const tid=parseInt(c.slice(2),16);
+     return hexResp(6,[tid,0x0B,0x03,0x20,0x02,0x00,0x06,0x00]);
+   }
+   if(c==="0101"){
+     const milBit=(car.mil&&!cleared)?0x80:0;
+     const dtcCount=(car.mil&&!cleared)?(cleared?0:car.dtcs.length):0;
+     return hexResp(1,[0x01, milBit|(dtcCount&0x7F), 0x07,0xE5,0x00]);
+   }
+   if(c==="0103")return hexResp(1,[0x03,0x02,0x00]);
+   if(c.startsWith("01")&&c.length===4){
+     const pid=c.slice(2).toUpperCase();
+     if(car.pids[pid]!==undefined&&!clearedOk(pid)){
+       const hex=car.pids[pid];const bytes=[];for(let i=0;i<hex.length;i+=2)bytes.push(parseInt(hex.slice(i,i+2),16));
+       return hexResp(1,[parseInt(pid,16),...bytes]);
+     }
+     if(car.pids[pid]!==undefined){
+       const hex=car.pids[pid];const bytes=[];for(let i=0;i<hex.length;i+=2)bytes.push(parseInt(hex.slice(i,i+2),16));
+       return hexResp(1,[parseInt(pid,16),...bytes]);
+     }
+     return pref+"NO DATA\r>";
+   }
+   if(c==="0202")return hexResp(2, cleared?[]:dtcBytes(car.dtcs.length?[car.dtcs[0]]:[]));
+   if(c.startsWith("02")&&c.length===4){
+     const pid=c.slice(2).toUpperCase();
+     if(car.pids[pid]!==undefined){
+       const hex=car.pids[pid];const bytes=[];for(let i=0;i<hex.length;i+=2)bytes.push(parseInt(hex.slice(i,i+2),16));
+       return hexResp(2,[parseInt(pid,16),...bytes]);
+     }
+     return pref+"NO DATA\r>";
+   }
+   if(c==="03")return hexResp(3, cleared?[]:dtcBytes(car.dtcs));
+   if(c==="07")return hexResp(7, cleared?[]:dtcBytes(car.pending));
+   if(c==="04"){cleared=true;car={...car,mil:false,dtcs:[],pending:[]};return hexResp(4,[]);}
+   if(c==="0900")return hexResp(9,[0x00,0x55,0x40,0x00,0x00]);
+   if(c==="0906"){
+     const s="1A2B3C4D";const b=[...s].map(ch=>ch.charCodeAt(0));const head=[0x49,0x06,0x01];
+     let lines=["0: "+fmt([...head,...b.slice(0,3)])];let frame=1;
+     for(let i=3;i<b.length;i+=7){lines.push(frame+": "+b.slice(i,i+7).map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(" "));frame++;}
+     return pref+lines.join("\r")+"\r>";
+   }
+   if(c==="0908"){
+     const b=[0x49,0x08,0x02,0x00,0x10,0x00,0x08,0x00,0x09,0x00,0x0A,0x00,0x05,0x00,0x06];
+     return pref+fmt(b)+"\r>";
+   }
+   if(c==="0902"){
+     const vin=car.vin;const b=[...vin].map(ch=>ch.charCodeAt(0));
+     const head=[0x49,0x02,0x01];
+     let lines=[];let idx=0;
+     lines.push("0: "+fmt([...head,...b.slice(0,3)]));
+     let frame=1;
+     for(let i=3;i<b.length;i+=7){
+       lines.push(frame+": "+b.slice(i,i+7).map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(" "));
+       frame++;
+     }
+     return pref+lines.join("\r")+"\r>";
+   }
+   if(c==="0904"){
+     const s=car.calid;const b=[...s].map(ch=>ch.charCodeAt(0));const head=[0x49,0x04,0x01];
+     let lines=["0: "+fmt([...head,...b.slice(0,3)])];let frame=1;
+     for(let i=3;i<b.length;i+=7){lines.push(frame+": "+b.slice(i,i+7).map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(" "));frame++;}
+     return pref+lines.join("\r")+"\r>";
+   }
+   if(c==="090A"){
+     const s="REZZIG-SIM-ECU";const b=[...s].map(ch=>ch.charCodeAt(0));const head=[0x49,0x0A,0x01];
+     let lines=["0: "+fmt([...head,...b.slice(0,3)])];let frame=1;
+     for(let i=3;i<b.length;i+=7){lines.push(frame+": "+b.slice(i,i+7).map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(" "));frame++;}
+     return pref+lines.join("\r")+"\r>";
+   }
+   return pref+"?\r>";
+   function clearedOk(pid){return false;}
+ }
+ return {
+   kind:"محاكاة",
+   async write(s){this._pending=respond(s);},
+   async readUntil(ch,timeout=4000){const r=this._pending||">";this._pending="";await new Promise(r2=>setTimeout(r2,40));return r;},
+   async close(){},
+   reset(){cleared=false;}
+ };
+}
+
+/* ================= ELM ENGINE ================= */
+let elmReady=false;
+async function elmCmd(cmd,timeout){
+ await transport.write(cmd+"\r");
+ let raw=await transport.readUntil(">",timeout||5000);
+ log("> "+cmd+"\n"+raw.replace(/\r/g,"\n").trim());
+ return raw;
+}
+function cleanLines(raw,cmdEcho){
+ return raw.replace(/\r/g,"\n").split("\n")
+   .map(l=>l.trim())
+   .filter(l=>l&&l!==">"&&!l.startsWith("SEARCHING")&&!/^AT/.test(l)&&l!==cmdEcho);
+}
+function parseHexBytes(lines){
+ let bytes=[];
+ for(let l of lines){
+   if(l==="NO DATA"||l==="?"||l.includes("ERROR")||l.includes("UNABLE")||l.includes("STOPPED")||l.includes("CAN"))continue;
+   l=l.replace(/^[0-9A-F]:\s*/i,"");
+   const toks=l.split(/\s+/).filter(t=>/^[0-9A-Fa-f]{2}$/.test(t));
+   if(toks.length>=3&&toks[0]==="7E8")toks.shift();
+   if(toks.length)bytes.push(...toks.map(t=>parseInt(t,16)));
+ }
+ return bytes;
+}
+async function elmInit(protoCode){
+ elmReady=false;
+ log("--- تهيئة المحول ---");
+ await elmCmd("ATZ");await sleep(900);
+ await elmCmd("ATE0");await elmCmd("ATL0");await elmCmd("ATS1");await elmCmd("ATH1");
+ await elmCmd("ATSP"+protoCode);
+ const r=await elmCmd("0100",9000);
+ if(r.includes("NO DATA")||r.includes("UNABLE TO CONNECT")){
+   throw new Error("المحول يعمل لكن لا يوجد رد من السيارة. تأكد: المحرك أو الكونتاكت شغال، المحول أصلي (v1.5 أفضل)، وجرب بروتوكولاً محدداً بدل التلقائي.");
+ }
+ elmReady=true;
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+/* ---------- Supported PID detection ---------- */
+let supportedPids=new Set();
+async function detectSupportedPids(){
+ supportedPids=new Set();
+ try{
+   for(const start of ["0100","0120","0140","0160","0180","01A0"]){
+     const raw=await elmCmd(start,5000);
+     const b=parseHexBytes(cleanLines(raw,start));
+     const i=b.indexOf(0x41);
+     if(i<0||b.length<i+6)break;
+     const m=b.slice(i+2,i+6);const basePid=parseInt(start.slice(2),16);
+     for(let k=0;k<32;k++){
+       if(m[Math.floor(k/8)]&(0x80>>(k%8)))supportedPids.add(basePid+k+1);
+     }
+     if(!supportedPids.has(basePid+0x20))break;
+   }
+ }catch(e){}
+ for(const p of PIDS){
+   const n=parseInt(p.pid,16);
+   const g=$("g-"+p.pid);
+   if(!g)continue;
+   if(supportedPids.size&&!supportedPids.has(n)){hiddenPids.add(p.pid);g.classList.remove("sel");g.style.opacity=.35;g.title="هذا الحساس غير مدعوم في سيارتك";}
+ }
+}
+
+/* ---------- DTC decode ---------- */
+function decodeDTCs(bytes,service){
+ const out=[];let i=0;
+ if(bytes[0]===0x40+service)i=1;
+ for(;i+1<bytes.length;i+=2){
+   const a=bytes[i],b=bytes[i+1];
+   if(a===0&&b===0)continue;
+   const sys="PCBU"[(a>>6)&3];
+   const code=sys+((a>>4)&3)+((a&0xF).toString(16).toUpperCase())+(b.toString(16).toUpperCase().padStart(2,"0"));
+   out.push(code);
+ }
+ return out;
+}
+function dtcDesc(code){
+ const brand=document.getElementById("brandSel").value;
+ if(BRAND_DTC[brand]&&BRAND_DTC[brand][code])return {t:BRAND_DTC[brand][code],src:"خاص بالعلامة (موثق علناً)"};
+ if(DTC_DB[code])return {t:DTC_DB[code],src:"رموز OBD2 القياسية"};
+ for(const b of Object.keys(BRAND_DTC)){
+   if(BRAND_DTC[b][code]){
+     const bn={peugeot:"Peugeot/Citroën",renault:"Renault/Dacia",mercedes:"Mercedes"}[b];
+     return {t:BRAND_DTC[b][code],src:"موثق علناً لعلامة "+bn+" (قد يختلف المعنى في علامات أخرى)"};
+   }
+ }
+ return {t:"وصف غير متوفر في قاعدة البيانات المدمجة — ابحث عن الرمز في كتيب الوكالة أو الإنترنت.",src:"غير معروف"};
+}
+
+/* ================= UI STATE ================= */
+const state={vin:"",calid:"",ecu:"",dtcs:[],pending:[],ready:null,mil:null,live:{}};
+const $=id=>document.getElementById(id);
+
+/* Tabs */
+document.querySelectorAll("nav.tabs button").forEach(b=>{
+ b.onclick=()=>{
+   document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.remove("active"));
+   document.querySelectorAll("main .panel").forEach(x=>x.classList.remove("active"));
+   b.classList.add("active");$("tab-"+b.dataset.tab).classList.add("active");
+ };
+});
+
+/* Brand note */
+const BRAND_NOTES={
+ generic:"اختر نوع السيارة لعرض رموز أعطاب خاصة بالعلامة عند توفرها. التشخيص العام OBD2/EOBD يعمل على أغلب السيارات من 2001 فما فوق (البنزين) و2004 فما فوق (الديزل)، وبعض السيارات من 1998.",
+ peugeot:"Peugeot/Citroën: أعطاب المحرك (HDi، بنزين) تُقرأ جيداً عبر ELM327. الأنظمة الخاصة (BSI، وسائد هوائية، ABS، علبة AL4) تحتاج Diagbox — البرنامج يعرض رموز PSA الموثقة علناً فقط.",
+ renault:"Renault/Dacia: أعطاب المحرك (dCi خاصة) تُقرأ عبر ELM327. أنظمة UCH والوسائد تحتاج CLIP/DDT2000 — البرنامج يعرض رموز Renault الموثقة علناً فقط.",
+ mercedes:"Mercedes: أعطاب المحرك (ME/CRD) تُقرأ عبر ELM327. أنظمة أخرى تحتاج Star Diagnosis — البرنامج يعرض رموز Mercedes الموثقة علناً فقط.",
+ truck:"الشاحنات: اختر بروتوكول J1939 من القائمة. الدعم محدود ويعتمد على المحول؛ أعطاب المحرك الأساسية تُقرأ غالباً."
+};
+$("brandSel").onchange=e=>{$("brandNote").textContent=BRAND_NOTES[e.target.value];};
+
+/* Connect */
+function setConn(on,label){
+ const b=$("connBadge");
+ b.className="badge "+(simMode&&on?"sim":(on?"on":"off"));
+ b.textContent=on?("متصل: "+label):"غير متصل";
+ ["btnReadDtc","btnPendingDtc","btnClearDtc","btnReady","btnVin","btnStartLive","btnFreeze","btnRec","btnAccel","btnHud","btnMode6","btnDiesel","btnHistSave","btnFullScan","btnTts","btnCustom","btnJ1939Init"].forEach(id=>$(id).disabled=!on);
+ $("btnDisc").disabled=!on;
+}
+async function connect(kind){
+ try{
+   if(transport)await transport.close();
+   simMode=false;
+   if(kind==="serial")transport=await openSerial();
+   else if(kind==="ble")transport=await openBLE();
+   else if(kind==="sim"){simMode=true;const car=prompt("أي سيارة افتراضية للمحاكاة؟\npeugeot / renault / mercedes / generic / truck","peugeot");transport=makeSim((car||"peugeot").toLowerCase());}
+   if(!transport)return;
+   $("connInfo").textContent="جارٍ الاتصال والتهيئة...";
+   await elmInit($("protoSel").value);
+   await detectSupportedPids();
+   let volt="";
+   try{const rv=await elmCmd("ATRV");const m=rv.match(/([\d.]+)V/);if(m)volt=" · جهد البطارية: "+m[1]+"V";}catch(e){}
+   setConn(true,transport.kind);
+   $("connInfo").textContent=(simMode?"وضع المحاكاة — سيارة افتراضية للاختبار بدون جهاز. ":"")+"المحول جاهز عبر "+transport.kind+volt+". الحساسات المدعومة: "+(supportedPids.size||"؟")+". اختر تبويباً من الأعلى.";
+ }catch(e){
+   setConn(false,"");transport=null;simMode=false;
+   $("connInfo").textContent="فشل الاتصال: "+(e.message||e);
+   log("ERROR: "+(e.message||e));
+ }
+}
+$("btnSerial").onclick=()=>connect("serial");
+$("btnBle").onclick=()=>connect("ble");
+$("btnSim").onclick=()=>connect("sim");
+$("btnDisc").onclick=async()=>{stopLive();if(transport)await transport.close();transport=null;simMode=false;setConn(false,"");$("connInfo").textContent="تم قطع الاتصال.";};
+
+/* ---------- Live data ---------- */
+let liveTimer=null;
+const gaugesEl=$("gauges");
+const hiddenPids=new Set();
+const hist={};           // pid -> [{t,v}] last 120 samples
+const lastVal={};        // pid -> v
+const recRows=[];        // CSV recording rows
+let recording=false;
+
+const FUEL_PID={pid:"FUEL",name:"استهلاك الوقود اللحظي (تقدير)",unit:"L/100km",bytes:0,min:0,max:30,computed:true};
+
+function buildGauges(){
+ gaugesEl.innerHTML="";
+ for(const p of [...PIDS,FUEL_PID]){
+   const div=document.createElement("div");
+   div.className="gauge"+(hiddenPids.has(p.pid)?"":" sel");
+   div.id="g-"+p.pid;
+   div.innerHTML=`<div class="name">${p.name}</div><div class="val" id="gv-${p.pid}">—</div><div class="unit">${p.unit}</div>
+   <svg viewBox="0 0 100 8" preserveAspectRatio="none"><rect width="100" height="8" fill="#1f2a35" rx="4"/><rect id="gb-${p.pid}" width="0" height="8" fill="#22c55e" rx="4"/></svg>
+   <canvas id="gs-${p.pid}" width="140" height="26" style="width:100%;margin-top:6px"></canvas>`;
+   div.onclick=()=>{if(hiddenPids.has(p.pid)){hiddenPids.delete(p.pid);div.classList.add("sel");}else{hiddenPids.add(p.pid);div.classList.remove("sel");}};
+   gaugesEl.appendChild(div);
+ }
+ const sel=$("graphSel"),sel2=$("graphSel2");
+ sel.innerHTML=[...PIDS,FUEL_PID].map(p=>`<option value="${p.pid}">${p.name}</option>`).join("");
+ sel2.innerHTML='<option value="">— بدون مقارنة —</option>'+[...PIDS,FUEL_PID].map(p=>`<option value="${p.pid}">${p.name}</option>`).join("");
+ sel.onchange=drawGraph;sel2.onchange=drawGraph;
+}
+buildGauges();
+
+function pushHist(pid,v){
+ (hist[pid]=hist[pid]||[]).push({t:Date.now(),v});
+ if(hist[pid].length>120)hist[pid].shift();
+ const cv=$("gs-"+pid);
+ if(cv&&hist[pid].length>1){
+   const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+   ctx.clearRect(0,0,W,H);
+   const vs=hist[pid].map(h=>h.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+   ctx.strokeStyle="#38bdf8";ctx.lineWidth=1.5;ctx.beginPath();
+   hist[pid].forEach((h,i)=>{const x=i/(hist[pid].length-1)*W,y=H-2-((h.v-mn)/rg)*(H-4);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+   ctx.stroke();
+ }
+ if($("graphSel").value===pid||$("graphSel2").value===pid)drawGraph();
+}
+function drawOne(ctx,data,W,H,color){
+ const vs=data.map(h=>h.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+ ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+ data.forEach((h,i)=>{const x=i/(data.length-1)*(W-60),y=H-10-((h.v-mn)/rg)*(H-30);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+ ctx.stroke();
+ return {mn,mx};
+}
+function drawGraph(){
+ const pid=$("graphSel").value,pid2=$("graphSel2").value;
+ const cv=$("graphCanvas"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);
+ const data=hist[pid]||[];
+ ctx.fillStyle="#8fa3b3";ctx.font="13px Tahoma";
+ if(data.length<2){ctx.fillText("لا توجد عينات بعد — شغّل القراءة الحية",20,30);return;}
+ ctx.strokeStyle="#1f2a35";for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}
+ const r1=drawOne(ctx,data,W,H,"#22c55e");
+ ctx.fillStyle="#22c55e";ctx.fillText("الأقصى: "+r1.mx.toFixed(1),W-130,20);
+ ctx.fillStyle="#38bdf8";ctx.fillText("الأدنى: "+r1.mn.toFixed(1),W-130,40);
+ const p=[...PIDS,FUEL_PID].find(x=>x.pid===pid);
+ ctx.fillStyle="#e8eef4";ctx.fillText("■ "+p.name+" ("+p.unit+")",20,20);
+ if(pid2&&(hist[pid2]||[]).length>1){
+   drawOne(ctx,hist[pid2],W,H,"#f59e0b");
+   const p2=[...PIDS,FUEL_PID].find(x=>x.pid===pid2);
+   ctx.fillStyle="#f59e0b";ctx.fillText("■ "+p2.name+" ("+p2.unit+")",20,40);
+ }
+}
+
+/* fuel consumption estimate from MAF (petrol 14.7 AFR, diesel 14.5; density 720/832 g/L) */
+function fuelRate(){
+ const maf=lastVal["10"],spd=lastVal["0D"];
+ if(maf===undefined)return null;
+ const isDiesel=document.getElementById("brandSel").value!=="mercedes"&&$("protoSel").value!=="0"?null:null;
+ const afr=14.7,dens=720; // افتراضي بنزين
+ const lph=maf*3600/(afr*dens);
+ if(!spd||spd<2)return lph>0?999:null; // وقوف: لا معنى L/100km
+ return lph/spd*100;
+}
+
+ async function pollOnce(){
+ for(const p of PIDS){
+   if(hiddenPids.has(p.pid))continue;
+   if(supportedPids.size&&!supportedPids.has(parseInt(p.pid,16)))continue;
+   try{
+     const raw=await elmCmd("01"+p.pid,4000);
+     const bytes=parseHexBytes(cleanLines(raw,"01"+p.pid));
+     const idx=bytes.indexOf(0x41);
+     if(idx>=0&&bytes[idx+1]===parseInt(p.pid,16)){
+       const d=bytes.slice(idx+2,idx+2+p.bytes);
+       if(d.length===p.bytes){
+         const v=p.f(d);lastVal[p.pid]=v;
+         const disp=(Math.round(v*100)/100).toLocaleString("ar-DZ");
+         $("gv-"+p.pid).textContent=disp;
+         const pct=Math.max(0,Math.min(100,(v-p.min)/(p.max-p.min)*100));
+         $("gb-"+p.pid).setAttribute("width",pct);
+         state.live[p.name]=disp+" "+p.unit;
+         pushHist(p.pid,v);
+         if(recording)recRows.push([new Date().toISOString(),p.pid,p.name,Math.round(v*100)/100,p.unit].join(","));
+         const vel=$("gv-"+p.pid);
+         if(p.pid==="05"&&v>=100)vel.style.color="var(--red)";
+         else if(p.pid==="2F"&&v<15)vel.style.color="var(--orange)";
+         else vel.style.color="";
+       }
+     }
+   }catch(e){}
+ }
+ const fv=fuelRate();
+ if(fv!==null&&!hiddenPids.has("FUEL")){
+   const disp=fv>900?"— (وقوف)":(Math.round(fv*10)/10).toLocaleString("ar-DZ");
+   $("gv-FUEL").textContent=disp;
+   if(fv<=900){$("gb-FUEL").setAttribute("width",Math.max(0,Math.min(100,fv/30*100)));pushHist("FUEL",fv);}
+   state.live["استهلاك الوقود اللحظي (تقدير)"]=disp+" L/100km";
+ }
+ tripTick();
+ alarmTick();
+ hudTick();
+ accelTick();
+}
+
+/* ---------- Trip computer ---------- */
+let trip={dist:0,t0:Date.now(),maxSpd:0,sum:0,n:0,lastT:0};
+function tripTick(){
+ const spd=lastVal["0D"];const now=Date.now();
+ if(spd!==undefined&&trip.lastT){
+   const dt=(now-trip.lastT)/1000;
+   trip.dist+=spd*dt/3600;trip.sum+=spd;trip.n++;
+   if(spd>trip.maxSpd)trip.maxSpd=spd;
+ }
+ trip.lastT=now;
+ const mins=Math.floor((now-trip.t0)/60000);
+ const avg=trip.n?(trip.sum/trip.n):0;
+ $("tripInfo").textContent=trip.dist.toFixed(1)+" كم · "+mins+" د · متوسط "+avg.toFixed(0)+" · أقصى "+trip.maxSpd.toFixed(0)+" كم/س";
+ state.live["حاسوب الرحلة"]=trip.dist.toFixed(1)+" كم خلال "+mins+" د";
+}
+$("btnTripReset").onclick=()=>{trip={dist:0,t0:Date.now(),maxSpd:0,sum:0,n:0,lastT:0};};
+
+/* ---------- Alarms ---------- */
+let actx=null,lastBeep=0;
+function beep(){
+ try{
+   actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+   const o=actx.createOscillator(),g=actx.createGain();
+   o.connect(g);g.connect(actx.destination);
+   o.frequency.value=880;g.gain.value=0.15;o.start();
+   setTimeout(()=>o.stop(),350);
+ }catch(e){}
+}
+function alarmTick(){
+ if(!$("alarmOn").checked)return;
+ const tMax=parseFloat($("alarmTemp").value)||105,sMax=parseFloat($("alarmSpd").value)||120;
+ const ect=lastVal["05"],spd=lastVal["0D"];
+ let hit=null;
+ if(ect!==undefined&&ect>=tMax)hit="g-05";
+ if(spd!==undefined&&spd>=sMax)hit="g-0D";
+ ["g-05","g-0D"].forEach(id=>{const g=$(id);if(g)g.style.borderColor="";});
+ if(hit){
+   $(hit).style.borderColor="var(--red)";
+   if(Date.now()-lastBeep>3000){beep();lastBeep=Date.now();}
+ }
+}
+
+/* ---------- HUD ---------- */
+$("btnHud").onclick=()=>{$("hud").classList.add("show");if(!liveRunning)$("btnStartLive").click();};
+$("hud").onclick=()=>$("hud").classList.remove("show");
+function hudTick(){
+ if(!$("hud").classList.contains("show"))return;
+ $("hudSpeed").textContent=(lastVal["0D"]||0).toFixed(0);
+ $("hudRpm").textContent=(lastVal["0C"]||0).toFixed(0);
+}
+
+let liveRunning=false;
+$("btnStartLive").onclick=async()=>{
+ if(liveRunning)return;liveRunning=true;
+ $("btnStartLive").disabled=true;$("btnStopLive").disabled=false;
+ while(liveRunning){
+   const before=Date.now();
+   await pollOnce();
+   if(!liveRunning)break;
+   const dt=Date.now()-before;
+   await sleep(Math.max(0,1200-dt));
+ }
+};
+function stopLive(){liveRunning=false;$("btnStopLive").disabled=true;$("btnStartLive").disabled=!elmReady;}
+$("btnStopLive").onclick=stopLive;
+
+/* CSV recording */
+$("btnRec").onclick=()=>{
+ if(!recording){
+   recording=true;recRows.length=0;
+   $("btnRec").textContent="■ إيقاف التسجيل وتنزيل CSV";
+   if(!liveRunning)$("btnStartLive").click();
+ }else{
+   recording=false;$("btnRec").textContent="● تسجيل البيانات (CSV)";
+   if(recRows.length){
+     const csv="\uFEFF"+"الوقت,PID,الحساس,القيمة,الوحدة\n"+recRows.join("\n");
+     const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+     const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+     a.download="rezzig-obd-log-"+new Date().toISOString().replace(/[:.]/g,"-")+".csv";a.click();
+     URL.revokeObjectURL(a.href);
+   }
+ }
+};
+
+/* 0-100 km/h measurement */
+let accelState=null;
+$("btnAccel").onclick=()=>{
+ accelState={phase:"wait",t0:0};
+ const n=$("accelNote");n.style.display="block";
+ n.textContent="جاهز: أوقف السيارة تماماً ثم انطلق بأقصى تسارع حتى تتجاوز 100 كم/س. القياس يبدأ تلقائياً عند الحركة. (60 ثانية كحد أقصى)";
+ if(!liveRunning)$("btnStartLive").click();
+ setTimeout(()=>{if(accelState&&accelState.phase!=="done"){accelState=null;n.textContent="انتهت المهلة (60 ثانية) دون الوصول إلى 100 كم/س.";}},60000);
+};
+function accelTick(){
+ if(!accelState)return;
+ const spd=lastVal["0D"];const n=$("accelNote");
+ if(accelState.phase==="wait"&&spd>1){accelState.phase="run";accelState.t0=Date.now();n.textContent="القياس جارٍ... "+spd.toFixed(0)+" كم/س";}
+ else if(accelState.phase==="run"){
+   if(spd>=100){
+     const dt=(Date.now()-accelState.t0)/1000;
+     n.innerHTML=`🏁 <strong>0-100 كم/س في ${dt.toFixed(1)} ثانية</strong> (تقدير من حساس السرعة OBD، هامش خطأ ±0.5ث)`;
+     state.live["قياس 0-100"]=dt.toFixed(1)+" ث";
+     accelState={phase:"done"};
+   }else n.textContent="القياس جارٍ... "+spd.toFixed(0)+" كم/س";
+ }
+}
+
+/* ---------- DTC ---------- */
+async function readMil(){
+ const raw=await elmCmd("0101");
+ const b=parseHexBytes(cleanLines(raw,"0101"));
+ const i=b.indexOf(0x41);
+ if(i>=0&&b[i+1]===0x01){
+   const a=b[i+2];
+   state.mil={on:!!(a&0x80),count:a&0x7F,bytes:b.slice(i+2,i+6)};
+   $("milStatus").innerHTML=state.mil.on
+     ?`⚠️ <strong style="color:var(--orange)">مصباح العطل MIL مشتعل</strong> — عدد الأعطاب المسجلة: ${state.mil.count}`
+     :`✅ <strong style="color:var(--green)">مصباح العطل MIL مطفأ</strong> — لا أعطاب نشطة`;
+ }
+}
+function renderDtcs(list,el,pending){
+ if(!list.length){el.innerHTML=`<div class="note" style="border-color:var(--green);background:#07240f;color:#9df0b6">${pending?"لا توجد أعطاب معلقة.":"لا توجد أعطاب مسجلة. المحرك سليم حسب التشخيص القياسي."}</div>`;return;}
+ el.innerHTML="";
+ for(const c of list){
+   const d=dtcDesc(c);
+   const hint=DTC_HINTS[c]?`<small style="color:#f5d58a">تشخيص وإصلاح: ${DTC_HINTS[c]}</small>`:"";
+   const div=document.createElement("div");
+   div.className="dtc"+(pending?" pending":"");
+   div.innerHTML=`<div class="code">${c}</div><div class="desc">${d.t}<small>المصدر: ${d.src}${pending?" — عطل معلق (لم يُشعل المصباح بعد)":""}</small>${hint}</div>`;
+   el.appendChild(div);
+ }
+}
+$("btnReadDtc").onclick=async()=>{
+ try{
+   await readMil();
+   const raw=await elmCmd("03");
+   state.dtcs=decodeDTCs(parseHexBytes(cleanLines(raw,"03")),3);
+   renderDtcs(state.dtcs,$("dtcList"),false);
+ }catch(e){alert("خطأ: "+(e.message||e));}
+};
+$("btnPendingDtc").onclick=async()=>{
+ try{
+   const raw=await elmCmd("07");
+   state.pending=decodeDTCs(parseHexBytes(cleanLines(raw,"07")),7);
+   renderDtcs(state.pending,$("dtcList"),true);
+ }catch(e){alert("خطأ: "+(e.message||e));}
+};
+/* ---------- Full scan (one click, dealer-tool workflow) ---------- */
+$("btnFullScan").onclick=async()=>{
+ const sp=$("scanProgress");
+ const step=(i,n,t)=>sp.innerHTML=`<div class="note blue">الفحص الشامل جارٍ… الخطوة ${i}/${n}: ${t}</div>`;
+ try{
+   step(1,7,"حالة مصباح العطل وعدد الأعطاب");await readMil();await sleep(200);
+   step(2,7,"قراءة الأعطاب المسجلة");const r3=await elmCmd("03");state.dtcs=decodeDTCs(parseHexBytes(cleanLines(r3,"03")),3);renderDtcs(state.dtcs,$("dtcList"),false);await sleep(200);
+   step(3,7,"الأعطاب المعلقة");const r7=await elmCmd("07");state.pending=decodeDTCs(parseHexBytes(cleanLines(r7,"07")),7);await sleep(200);
+   step(4,7,"بيانات التجميد");try{await $("btnFreeze").onclick();}catch(e){}await sleep(200);
+   step(5,7,"أنظمة الجاهزية");await $("btnReady").onclick();await sleep(200);
+   step(6,7,"هوية السيارة (VIN, CVN, نوع الوقود)");await $("btnVin").onclick();await sleep(200);
+   step(7,7,"لقطة بيانات حية");await pollOnce();
+   sp.innerHTML=`<div class="note" style="border-color:var(--green);background:#07240f;color:#9df0b6">✔ اكتمل الفحص الشامل — التقرير جاهز في تبويب التقرير.</div>`;
+   $("btnReport").click();
+   document.querySelector('button[data-tab="report"]').click();
+ }catch(e){sp.innerHTML=`<div class="note red">توقف الفحص: ${e.message||e}</div>`;}
+};
+
+/* ---------- TTS ---------- */
+$("btnTts").onclick=()=>{
+ try{
+   const u=new SpeechSynthesisUtterance();
+   u.lang="ar-DZ";u.rate=0.95;
+   let t=state.mil?(state.mil.on?`مصباح العطل مشتعل. عدد الأعطاب ${state.mil.count}. `:"مصباح العطل مطفأ. لا أعطاب نشطة. "):"لم تُقرأ الحالة بعد. ";
+   if(state.dtcs.length)t+="الأعطاب: "+state.dtcs.slice(0,5).map(c=>dtcDesc(c).t).join(". ");
+   u.text=t;speechSynthesis.cancel();speechSynthesis.speak(u);
+ }catch(e){alert("الصوت غير متوفر في هذا المتصفح");}
+};
+
+/* ---------- DTC database search ---------- */
+function renderDtcDb(q){
+ q=(q||"").trim().toUpperCase();
+ const all={};
+ for(const b of Object.keys(BRAND_DTC))Object.assign(all,BRAND_DTC[b]);
+ Object.assign(all,DTC_DB);
+ const entries=Object.entries(all).filter(([c,t])=>!q||c.includes(q)||t.includes(q)||t.includes(q.replace(/[أإآ]/g,"ا")));
+ $("dtcCount").textContent=entries.length+" رمز";
+ $("dtcDbList").innerHTML=entries.slice(0,80).map(([c,t])=>
+   `<div class="dtc"><div class="code">${c}</div><div class="desc">${t}${DTC_HINTS[c]?`<small style="color:#f5d58a">تشخيص وإصلاح: ${DTC_HINTS[c]}</small>`:""}</div></div>`).join("")
+   ||'<div class="note blue">لا نتائج. جرّب كلمة أخرى أو الرمز الكامل.</div>';
+}
+$("dtcSearch").oninput=e=>renderDtcDb(e.target.value);
+renderDtcDb("");
+
+/* ---------- Custom PID ---------- */
+$("btnCustom").onclick=async()=>{
+ const mode=$("customMode").value.trim().toUpperCase().padStart(2,"0");
+ const pid=$("customPid").value.trim().toUpperCase().padStart(2,"0");
+ const n=parseInt($("customBytes").value)||2;
+ if(!/^[0-9A-F]{2}$/.test(mode)||!/^[0-9A-F]{2,4}$/.test(pid)){$("customOut").textContent="أدخل قيماً ست عشرية صحيحة";return;}
+ const raw=await elmCmd(mode+pid,5000);
+ const b=parseHexBytes(cleanLines(raw,mode+pid));
+ const i=b.indexOf(0x40+parseInt(mode,16));
+ if(i>=0){
+   const d=b.slice(i+2,i+2+n);
+   $("customOut").innerHTML="Raw bytes: ["+d.map(x=>x.toString(16).toUpperCase().padStart(2,"0")).join(" ")+"] · dec: ["+d.join(", ")+"]";
+ }else $("customOut").textContent="لا رد مناسب: "+raw.replace(/[\r\n>]/g," ").trim();
+};
+
+/* ---------- WhatsApp share ---------- */
+$("btnWaShare").onclick=()=>{
+ const cust=$("custName").value.trim()||"سيارة";
+ let t=`تقرير تشخيص ${cust} — REZZIG OBD\nالتاريخ: ${new Date().toLocaleString("ar-DZ")}\n`;
+ t+=state.mil?(state.mil.on?`المصباح: مشتعل (${state.mil.count} عطل)\n`:"المصباح: مطفأ، لا أعطاب\n"):"";
+ if(state.vin)t+=`VIN: ${state.vin}\n`;
+ if(state.dtcs.length)t+="الأعطاب:\n"+state.dtcs.map(c=>`${c}: ${dtcDesc(c).t}`).join("\n")+"\n";
+ window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
+};
+
+/* ---------- PWA ---------- */
+if(location.protocol.startsWith("http")&&"serviceWorker" in navigator){
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+/* ---------- Freeze frame ---------- */
+$("btnFreeze").onclick=async()=>{
+ try{
+   const r=await elmCmd("0202");
+   const ff=decodeDTCs(parseHexBytes(cleanLines(r,"0202")),2);
+   if(!ff.length){$("freezeBox").innerHTML=`<div class="note blue">لا توجد بيانات تجميد محفوظة (تُحفظ عند اشتعال المصباح لأول مرة).</div>`;return;}
+   let html=`<div class="note blue"><strong>بيانات التجميد لحظة تسجيل العطل ${ff[0]}</strong> (${dtcDesc(ff[0]).t}):<br>`;
+   for(const pid of ["0C","0D","05","04","0F"]){
+     const p=PIDS.find(x=>x.pid===pid);if(!p)continue;
+     const raw=await elmCmd("02"+pid,4000);
+     const b=parseHexBytes(cleanLines(raw,"02"+pid));
+     const i=b.indexOf(0x42);
+     if(i>=0&&b[i+1]===parseInt(pid,16)){
+       const d=b.slice(i+2,i+2+p.bytes);
+       if(d.length===p.bytes)html+=`${p.name}: <strong>${(Math.round(p.f(d)*100)/100).toLocaleString("ar-DZ")} ${p.unit}</strong> · `;
+     }
+   }
+   html+="</div>";
+   $("freezeBox").innerHTML=html;
+ }catch(e){alert("خطأ: "+(e.message||e));}
+};
+$("btnClearDtc").onclick=()=>$("clearModal").classList.add("show");
+
+/* ---------- Guided diagnostic assistant ---------- */
+async function readPidOnce(hex){
+ const p=PIDS.find(x=>x.pid===hex);if(!p)return null;
+ const n=parseInt(hex,16);
+ if(supportedPids.size&&!supportedPids.has(n))return null;
+ try{
+   const raw=await elmCmd("01"+hex,4000);
+   const bytes=parseHexBytes(cleanLines(raw,"01"+hex));
+   const i=bytes.indexOf(0x41);
+   if(i<0||bytes[i+1]!==n)return null;
+   const d=bytes.slice(i+2,i+2+p.bytes);
+   if(d.length!==p.bytes)return null;
+   return p.f(d);
+ }catch(e){return null;}
+}
+const SYMPTOMS=[
+ {id:"prebuy",name:"فحص قبل شراء سيارة مستعملة",checks:[
+  {pid:"31",label:"المسافة منذ آخر مسح للأعطاب",test:v=>v>200?"ok":v>50?"warn":"bad",
+   okText:"الأعطاب لم تُمسح مؤخراً — الوضع طبيعي.",
+   warnText:"الأعطاب مُسحت منذ أقل من 200 كم: اشتبه بإخفاء أعطاب قبل البيع — جرّب السيارة مسافة أطول وأعد الفحص.",
+   badText:"الأعطاب مُسحت منذ أقل من 50 كم! علامة قوية على إخفاء أعطاب قبل البيع."},
+  {pid:"05",label:"حرارة الماء أثناء التجربة",test:v=>v<=95?"ok":"bad",
+   okText:"لا سخونة حالياً.",badText:"السيارة تسخن أثناء التجربة — لا تشترِ قبل معرفة السبب."},
+  {pid:"5C",label:"حرارة الزيت",test:v=>v<130?"ok":"bad",
+   okText:"حرارة الزيت طبيعية.",badText:"زيت شديد السخونة: إجهاد ميكانيكي أو تبريد ناقص."},
+  {dtc:true,label:"الأعطاب الحالية",test:c=>c===0?"ok":"bad",
+   okText:"لا أعطاب حالية.",badText:"أعطاب حالية موجودة — اطلب إصلاحها أو خصماً يعادل كلفتها قبل الشراء."}]},
+ {id:"idle",name:"رجة / رالنتي غير مستقر",checks:[
+  {pid:"0C",label:"دورات الرالنتي",test:v=>(v>=550&&v<=1000)?"ok":v===0?"bad":"warn",
+   okText:"الرالنتي ضمن المعدل الطبيعي.",warnText:"الدورات خارج معدل الرالنتي المعتاد: تسرب هواء أو EGR متسخ أو حساس خانق.",badText:"لا قراءة دورات."},
+  {pid:"06",label:"تصحيح الوقود قصير المدى",test:v=>Math.abs(v)<=8?"ok":"warn",
+   okText:"التصحيح قصير المدى طبيعي.",warnText:"تصحيح كبير: تسرب هواء بعد MAF أو حاقن متسخ يسبب الرجة."},
+  {pid:"14",label:"حساس الأكسجين (بنزين)",test:v=>v>0.05?"ok":"warn",
+   okText:"حساس الأكسجين يعطي إشارة حية.",warnText:"إشارة أكسجين معدومة: حساس تالف يسبب رجة واستهلاكاً (للبنزين فقط)."},
+  {dtc:true,label:"أعطاب الاحتراق",test:c=>c===0?"ok":"warn",
+   okText:"لا أعطاب مسجلة.",warnText:"أعطاب مسجلة: ابحث عن P0300–P0304 (تسريب اشتعال) في تبويب الأعطاب."}]},
+ {id:"start",name:"المحرك لا يشتغل أو يشتغل بصعوبة",checks:[
+  {pid:"42",label:"جهد النظام",test:v=>v>=13.2?"ok":v>=11.8?"warn":"bad",
+   okText:"الجهد في المستوى المطلوب لمحرك يعمل (13.2 فما فوق).",
+   warnText:"الجهد أقل من 13.2V: إن كان المحرك يعمل فالدينامو لا يشحن جيداً؛ وإن كان مطفأ فالجهد طبيعي (حوالي 12V).",
+   badText:"جهد منخفض جداً: بطارية ضعيفة أو أقطاب مؤكسدة — سبب شائع لصعوبة التشغيل."},
+  {pid:"23",label:"ضغط سكة الوقود (ديزل)",test:v=>v>=20000?"ok":"bad",
+   okText:"ضغط الحقن كافٍ للاشتغال.",badText:"ضغط سكة منخفض: فلتر وقود مسدود أو مضخة ضعيفة — من أكثر أسباب عدم اشتغال الديزل.",skipPetrol:true},
+  {pid:"0C",label:"إشارة دوران المحرك",test:v=>v>0?"ok":"bad",
+   okText:"حساس الدورات يعطي إشارة سليمة.",badText:"لا توجد إشارة دورات مع الكونتاكت: حساس العمود المرفقي من أشهر أسباب عدم الاشتغال."},
+  {dtc:true,label:"الأعطاب المسجلة",test:c=>c===0?"ok":"bad",
+   okText:"لا توجد أعطاب مسجلة.",badText:"أعطاب مسجلة: ابدأ من تبويب الأعطاب، فهي تقود للسبب غالباً."}]},
+ {id:"fuel",name:"استهلاك وقود مرتفع",checks:[
+  {pid:"07",label:"تصحيح الوقود طويل المدى",test:v=>Math.abs(v)<=10?"ok":"bad",
+   okText:"تصحيح الوقود ضمن الطبيعي (±10%).",badText:"تصحيح خارج المعدل: تسريب هواء، أو حساس أكسجين/MAF متسخ يرفع الاستهلاك."},
+  {pid:"10",label:"تدفق الهواء MAF",test:v=>v>0?"ok":"bad",
+   okText:"حساس الهواء يعطي قراءة.",badText:"لا قراءة هواء: حساس MAF متسخ أو تالف يربك حساب الوقود."},
+  {pid:"2D",label:"خطأ صمام EGR",test:v=>Math.abs(v)<=15?"ok":"warn",
+   okText:"صمام EGR يتبع الأوامر.",warnText:"انحراف EGR كبير: صمام متسخ بالسخام يرفع الاستهلاك."},
+  {pid:"5C",label:"حرارة زيت المحرك",test:v=>v>=60?"ok":"warn",
+   okText:"المحرك وصل حرارة العمل.",warnText:"زيت بارد: ثيرموستات عالق مفتوحاً يبقي المحرك بارداً ويرفع الاستهلاك بشكل واضح."}]},
+ {id:"smoke",name:"دخان أسود من العادم (ديزل)",checks:[
+  {pid:"2D",label:"خطأ صمام EGR",test:v=>Math.abs(v)<=15?"ok":"bad",
+   okText:"EGR طبيعي.",badText:"EGR عالق أو متسخ: تنظيف الصمام يزيل الدخان الأسود في أغلب الحالات."},
+  {pid:"7A",label:"ضغط تفاضلي فلتر الجسيمات",test:v=>v<=5?"ok":v<=10?"warn":"bad",
+   okText:"الفلتر غير مسدود.",warnText:"ضغط الفلتر يرتفع: قد بعملية تجديد (رولاج 20 دقيقة على سرعة ثابتة) قبل الانسداد.",badText:"فلتر الجسيمات شبه مسدود: تجديد إجباري أو تنظيف — التأخير يكلف فلتراً جديداً."},
+  {pid:"10",label:"تدفق الهواء MAF",test:v=>v>0?"ok":"bad",
+   okText:"دخول الهواء طبيعي.",badText:"ضعف دخول الهواء يسبب احتراقاً ناقصاً ودخاناً: افحص فلتر الهواء والحساس."},
+  {pid:"23",label:"ضغط الحقن",test:v=>v>=20000?"ok":"warn",
+   okText:"ضغط الحقن كافٍ.",warnText:"ضغط حقن منخفض يشوه رش الوقود ويزيد الدخان.",skipPetrol:true}]},
+ {id:"power",name:"ضعف قوة المحرك",checks:[
+  {pid:"0B",label:"ضغط السحب (التوربينا)",test:v=>v>100?"ok":"warn",
+   okText:"يوجد ضغط زائد من التوربينا.",warnText:"عند التسارع يجب أن يرتفع الضغط فوق 100kPa؛ إن بقي حول الجوي فافحص خراطيم التوربينا والتسريبات — أشهر سبب لضعف القوة."},
+  {pid:"23",label:"ضغط الوقود",test:v=>v>=20000?"ok":"bad",
+   okText:"ضغط الوقود كافٍ.",badText:"ضغط وقود منخفض: فلتر أو مضخة.",skipPetrol:true},
+  {pid:"7A",label:"فلتر الجسيمات",test:v=>v<=5?"ok":"warn",
+   okText:"الفلتر غير مسدود.",warnText:"فلتر الجسيمات ممتلئ: الانسداد يخنق المحرك ويضعفه."},
+  {pid:"10",label:"تدفق الهواء",test:v=>v>0?"ok":"warn",
+   okText:"تدفق الهواء طبيعي.",warnText:"تدفق هواء ضعيف: افحص فلتر الهواء وMAF."}]},
+ {id:"heat",name:"سخونة المحرك",checks:[
+  {pid:"05",label:"حرارة سائل التبريد",test:v=>v<=95?"ok":v<=105?"warn":"bad",
+   okText:"الحرارة طبيعية.",warnText:"الحرارة أعلى من المعتاد: راقب مستوى الماء والمروحة.",badText:"حرارة خطيرة: أوقف المحرك — افحص مستوى الماء، الثيرموستات، والمروحة."},
+  {pid:"46",label:"حرارة الهواء الخارجي",test:v=>v<45?"ok":"warn",
+   okText:"حرارة الجو طبيعية.",warnText:"حرارة جو عالية تزيد الضغط على منظومة التبريد."},
+  {pid:"0C",label:"المحرك يعمل",test:v=>v>0?"ok":"warn",
+   okText:"قراءة الدورات سليمة.",warnText:"لا قراءة."}]}
+];
+function renderSymptoms(){
+ $("symptoms").innerHTML=SYMPTOMS.map((s,i)=>'<button class="btn btn-ghost" data-sym="'+i+'" style="font-size:13px">'+s.name+'</button>').join("");
+ document.querySelectorAll("[data-sym]").forEach(b=>b.onclick=()=>runAssist(SYMPTOMS[+b.dataset.sym]));
+}
+renderSymptoms();
+async function runAssist(sym){
+ if(!elmReady){alert("اتصل بالسيارة أولاً (كابل، بلوتوث، أو وضع المحاكاة)");return;}
+ const isDiesel=state.live&&state.live["نوع الوقود"]?(state.live["نوع الوقود"].includes("ديزل")):true;
+ const out=$("assistOut");
+ out.innerHTML='<div class="note blue">جارٍ الفحص... ('+sym.checks.length+' فحوصات)</div>';
+ const rows=[];
+ for(const c of sym.checks){
+   if(c.skipPetrol&&!isDiesel){rows.push({label:c.label,res:"skip",val:"",text:"هذا الفحص خاص بالديزل — تم تخطيه."});continue;}
+   let v,res;
+   if(c.dtc){
+     try{const raw=await elmCmd("03",5000);state.dtcs=decodeDTCs(parseHexBytes(cleanLines(raw,"03")),3);}catch(e){state.dtcs=[];}
+     v=state.dtcs.length;res=c.test(v);
+   }else{
+     v=await readPidOnce(c.pid);
+     if(v===null){rows.push({label:c.label,res:"skip",val:"غير مدعوم",text:"هذه القراءة غير متوفرة في هذه السيارة — هذا طبيعي ولا يعني عطلاً."});continue;}
+     res=c.test(v);
+   }
+   rows.push({label:c.label,res:res,val:(typeof v==="number"?Math.round(v*10)/10:v),text:res==="ok"?c.okText:(res==="warn"&&c.warnText?c.warnText:c.badText)});
+ }
+ const icon={ok:"✔",warn:"⚠",bad:"✖",skip:"—"};
+ const cls={ok:"good",warn:"warn",bad:"bad",skip:""};
+ const okN=rows.filter(r=>r.res==="ok").length;
+ out.innerHTML='<h3 style="margin:4px 0 10px">'+sym.name+' — '+okN+'/'+rows.filter(r=>r.res!=="skip").length+' سليم</h3>'+
+   rows.map(r=>'<div class="dtc" style="margin-bottom:8px"><div class="desc"><span class="'+cls[r.res]+'" style="font-weight:700">'+icon[r.res]+' '+r.label+'</span>'+(r.val!==""&&r.val!==undefined?'<span style="color:#8fa3c7;font-family:monospace;margin:0 10px;direction:ltr;display:inline-block">'+r.val+'</span>':'')+'<br><small style="color:#c9d5ec">'+r.text+'</small></div></div>').join("")+
+   '<div class="note blue" style="margin-top:10px">قراءة أولية مبنية على خبرة عامة موثقة — التأكيد النهائي بالفحص اليدوي. الفحوصات غير المدعومة من السيارة تُخطى تلقائياً.</div>';
+ state.live["مساعد التشخيص"]=sym.name+": "+okN+" سليم / "+rows.filter(r=>r.res==="bad").length+" مشكلة";
+}
+
+/* ---------- J1939 (trucks) ---------- */
+const J1939_SPN={
+ 84:"سرعة السيارة",91:"موضع دواسة الوقود",100:"ضغط زيت المحرك",102:"ضغط شحن التوربو",
+ 105:"حرارة هواء السحب",108:"الضغط الجوي",110:"حرارة سائل تبريد المحرك",157:"ضغط سكة الوقود",
+ 168:"جهد البطارية",171:"حرارة الهواء المحيط",175:"حرارة زيت المحرك",190:"سرعة دوران المحرك",
+ 412:"حرارة غاز العادم",641:"مشغل التوربو متغير الهندسة",3216:"حساس NOx قبل المعالجة",
+ 3226:"حساس NOx بعد المعالجة",3251:"ضغط تفاضلي فلتر DPF",3364:"جودة سائل AdBlue/DEF",
+ 5246:"تجاوز نظام SCR (تقييد القوة)"
+};
+const J1939_FMI={
+ 0:"قيمة فوق المعدل الطبيعي",1:"قيمة تحت المعدل الطبيعي",2:"بيانات غير منتظمة أو خاطئة",
+ 3:"جهد فوق الطبيعي (ماس للموجب)",4:"جهد تحت الطبيعي (ماس للأرضي)",5:"تيار منخفض / دائرة مفتوحة",
+ 6:"تيار مرتفع / ماس للأرضي",7:"نظام ميكانيكي لا يستجيب",8:"تردد أو نبضة غير طبيعية",
+ 9:"تحديث غير طبيعي",11:"سبب غير معروف",12:"وحدة ذكية معطلة",13:"معايرة خارج النطاق",14:"تعليمات خاصة"
+};
+let j1939Ready=false,j1939Timer=null;
+function parseJ1939(raw){
+ const frames=[];
+ String(raw).split(/[\r\n]+/).forEach(l=>{
+   l=l.replace(/>/g,"").trim();
+   const m=l.match(/^([0-9A-Fa-f]{8})\s+((?:[0-9A-Fa-f]{2}[\s]*)+)$/);
+   if(m){
+     const id=parseInt(m[1],16);
+     frames.push({id:id,pgn:(id>>>8)&0x3FFFF,sa:id&0xFF,data:m[2].trim().split(/\s+/).map(h=>parseInt(h,16)).filter(n=>!isNaN(n))});
+   }
+ });
+ return frames;
+}
+async function j1939Req(pgnHex,timeout){
+ const raw=await elmCmd(pgnHex,timeout||7000);
+ return parseJ1939(raw);
+}
+function j1939Info(t,bad){
+ const el=$("j1939Info");el.style.display="block";
+ el.className=bad?"note red":"note blue";el.textContent=t;
+}
+$("btnJ1939Init").onclick=async()=>{
+ try{
+   j1939Info("جارٍ التبديل إلى J1939 (بروتوكول A، رؤوس مفعّلة)...");
+   await elmCmd("ATSPA");await sleep(300);
+   await elmCmd("ATH1");await elmCmd("ATSH18EAFFF9");
+   const f=await j1939Req("CAFE00",9000);
+   if(!f.length){j1939Info("لا يوجد رد J1939. تأكد: بروتوكول الشاحنة J1939 250k، والمحول أصلي v1.4+ (المقلدة v2.1 لا تدعمه غالباً).",true);return;}
+   j1939Ready=true;
+   ["btnJ1939Dtc","btnJ1939Vin","btnJ1939Live"].forEach(id=>$(id).disabled=false);
+   j1939Info("J1939 جاهز — استجابة المحرك سليمة. ملاحظة: للعودة للسيارات العادية أعد الاتصال.");
+   state.live["وضع J1939"]="مهيأ";
+ }catch(e){j1939Info("فشلت التهيئة: "+(e.message||e),true);}
+};
+$("btnJ1939Dtc").onclick=async()=>{
+ if(!j1939Ready){alert("هيّئ J1939 أولاً");return;}
+ $("j1939Dtcs").innerHTML='<div class="note blue">جارٍ قراءة الأعطاب النشطة (DM1)...</div>';
+ try{
+   const frames=await j1939Req("CAFE00",9000);
+   const dm1=frames.find(f=>f.pgn===0xFECA);
+   if(!dm1){$("j1939Dtcs").innerHTML='<div class="note blue">لا يوجد رد DM1 من المحرك.</div>';return;}
+   const d=dm1.data;
+   const mil=(d[0]&0x40)?true:false;
+   const out=[];
+   for(let i=2;i+3<d.length;i+=4){
+     const spn=d[i]|(d[i+1]<<8)|((d[i+2]>>>5)<<16);
+     const fmi=d[i+2]&0x1F,oc=d[i+3]&0x7F;
+     if(spn===0&&fmi===0)continue;
+     out.push({spn:spn,fmi:fmi,oc:oc});
+   }
+   const milTxt=mil?'<span class="bad" style="font-weight:700">لمبة المحرك مشتعلة</span>':'<span class="good">لمبة المحرك مطفأة</span>';
+   $("j1939Dtcs").innerHTML='<h3 style="margin:6px 0">أعطاب المحرك النشطة (DM1) — '+milTxt+'</h3>'+
+     (out.length?out.map(t=>'<div class="dtc" style="margin-bottom:8px"><div class="desc"><strong style="font-family:monospace">SPN '+t.spn+' · FMI '+t.fmi+'</strong><br>'+(J1939_SPN[t.spn]||'مكوّن غير موجود في القاعدة المدمجة — ابحث عن SPN '+t.spn+' في كتيب الشاحنة')+'<br><small style="color:#c9d5ec">السبب: '+(J1939_FMI[t.fmi]||'FMI '+t.fmi)+' · تكرر '+t.oc+' مرة</small></div></div>').join(""):'<div class="note blue">لا توجد أعطاب نشطة.</div>');
+   state.live["أعطاب الشاحنة DM1"]=out.length?out.map(t=>"SPN"+t.spn+"/FMI"+t.fmi).join("، "):"لا يوجد";
+ }catch(e){$("j1939Dtcs").innerHTML='<div class="note red">خطأ: '+(e.message||e)+'</div>';}
+};
+$("btnJ1939Vin").onclick=async()=>{
+ if(!j1939Ready){alert("هيّئ J1939 أولاً");return;}
+ try{
+   const vinF=await j1939Req("EBFE00",9000);
+   const vin=vinF.length?String.fromCharCode(...vinF[0].data.filter(b=>b>=32&&b<127)):"—";
+   const hF=await j1939Req("E5FE00",9000);
+   let hours="—";
+   if(hF.length&&hF[0].data.length>=4){
+     const d=hF[0].data;hours=((d[0]|d[1]<<8|d[2]<<16|d[3]<<24)>>>0)*0.05;
+     hours=Math.round(hours*10)/10;
+   }
+   j1939Info("VIN: "+vin+" · ساعات عمل المحرك: "+hours+" ساعة");
+   state.live["VIN الشاحنة"]=vin;state.live["ساعات عمل المحرك"]=hours+" ساعة";
+ }catch(e){j1939Info("خطأ: "+(e.message||e),true);}
+};
+const J1939_LIVE=[
+ {req:"04F000",pgn:0xF004,name:"دوران المحرك",unit:"rpm",max:3000,f:d=>(d[4]|d[5]<<8)*0.125},
+ {req:"EEFE00",pgn:0xFEEE,name:"حرارة سائل التبريد",unit:"°C",max:120,f:d=>d[0]-40},
+ {req:"E9FE00",pgn:0xFEE9,name:"مستوى الوقود",unit:"%",max:100,f:d=>Math.round(d[1]*0.4*10)/10},
+ {req:"03F000",pgn:0xF003,name:"دواسة الوقود",unit:"%",max:100,f:d=>Math.round(d[1]*0.4*10)/10},
+ {req:"F6FE00",pgn:0xFEF6,name:"ضغط الشحن (توربو)",unit:"kPa",max:300,f:d=>d[1]*2},
+ {req:"EFFE00",pgn:0xFEEF,name:"ضغط زيت المحرك",unit:"kPa",max:800,f:d=>d[3]*4}
+];
+$("btnJ1939Live").onclick=()=>{
+ if(!j1939Ready){alert("هيّئ J1939 أولاً");return;}
+ $("btnJ1939Stop").disabled=false;$("btnJ1939Live").disabled=true;
+ $("j1939Live").innerHTML=J1939_LIVE.map((p,i)=>'<div class="gauge"><div class="name">'+p.name+'</div><div class="val" id="j19v'+i+'">—</div><div class="unit">'+p.unit+'</div><svg viewBox="0 0 100 8" preserveAspectRatio="none"><rect width="100" height="8" fill="#1f2a35" rx="4"/><rect id="j19b'+i+'" width="0" height="8" fill="#f59e0b" rx="4"/></svg></div>').join("");
+ let stop=false;
+ $("btnJ1939Stop").onclick=()=>{stop=true;};
+ (async()=>{
+   while(!stop){
+     for(let i=0;i<J1939_LIVE.length&&!stop;i++){
+       const p=J1939_LIVE[i];
+       try{
+         const f=await j1939Req(p.req,6000);
+         const fr=f.find(x=>x.pgn===p.pgn);
+         if(fr){const v=p.f(fr.data);$("j19v"+i).textContent=(Math.round(v*10)/10).toLocaleString("ar-DZ");$("j19b"+i).setAttribute("width",Math.max(0,Math.min(100,v/p.max*100)));state.live["J1939: "+p.name]=(Math.round(v*10)/10)+" "+p.unit;}
+       }catch(e){}
+     }
+     await sleep(300);
+   }
+   $("btnJ1939Stop").disabled=true;$("btnJ1939Live").disabled=false;
+ })();
+};
+$("cancelClear").onclick=()=>$("clearModal").classList.remove("show");
+$("confirmClear").onclick=async()=>{
+ $("clearModal").classList.remove("show");
+ try{
+   await elmCmd("04");
+   state.dtcs=[];state.pending=[];
+   $("dtcList").innerHTML=`<div class="note" style="border-color:var(--green);background:#07240f;color:#9df0b6">تم إرسال أمر المسح. أعد قراءة الأعطاب للتأكد، وسق السيارة لإعادة اختبارات الجاهزية.</div>`;
+   await readMil();
+ }catch(e){alert("خطأ: "+(e.message||e));}
+};
+
+/* ---------- Readiness ---------- */
+$("btnReady").onclick=async()=>{
+ try{
+   await readMil();
+   if(!state.mil){$("readyTable").textContent="تعذرت القراءة.";return;}
+   const b=state.mil.bytes; // A,B,C,D
+   const isSpark=(b[1]&0x08)===0;
+   const names=isSpark?[["الاحتراق الناقص",0x01,0x10],["نظام الوقود",0x02,0x20],["المكونات",0x04,0x40],["المحول الحفاز",0x00,0x01],["حفاز التسخين",0x00,0x02],["نظام EVAP",0x00,0x04],["الهواء الثانوي",0x00,0x08],["سخان حساس الأكسجين",0x00,0x20],["حساس الأكسجين",0x00,0x40],["نظام EGR",0x00,0x80]]
+                    :[["الاحتراق الناقص",0x01,0x10],["نظام الوقود",0x02,0x20],["المكونات",0x04,0x40],["حفاز ديزل",0x00,0x01],["حساس NOx",0x00,0x02],["معقم NOx",0x00,0x04],["ضغط التوربو",0x00,0x08],["إعادة حرق العادم",0x00,0x20],["حساس ضغط العادم",0x00,0x40],["نظام EGR",0x00,0x80]];
+   const contB=b[1],monB=b[2];
+   let html=`<table><tr><th>النظام</th><th>مدعوم</th><th>الحالة</th></tr>`;
+   state.ready=[];
+   for(const [name,contBit,monBit] of names){
+     const cont=(contB&contBit)!==0;
+     const inc=(monB&monBit)!==0;
+     const st=!cont?'<span class="mon-na">غير متوفر</span>':(inc?'<span class="mon-no">غير جاهز</span>':'<span class="mon-ok">جاهز ✓</span>');
+     state.ready.push({name,st:cont?(inc?"غير جاهز":"جاهز"):"غير متوفر"});
+     html+=`<tr><td>${name}</td><td>${cont?"نعم":"—"}</td><td>${st}</td></tr>`;
+   }
+   html+="</table>";
+   html+=`<p style="margin-top:10px;color:var(--dim);font-size:13px">نوع الإشعال: ${isSpark?"بنزين (شرارة)":"ديزل (احتراق بالضغط)"}</p>`;
+   $("readyTable").innerHTML=html;
+   const notReady=state.ready.filter(r=>r.st==="غير جاهز");
+   const v=$("readyVerdict");
+   if(state.mil.on)v.innerHTML=`<div class="note red">❌ غير جاهزة للفحص التقني: مصباح العطل مشتعل (${state.mil.count} عطل).</div>`;
+   else if(notReady.length)v.innerHTML=`<div class="note">⏳ غير جاهزة بعد: ${notReady.length} نظام لم يكمل اختباراته (${notReady.map(r=>r.name).join("، ")}). سق السيارة في ظروف متنوعة ثم أعد القراءة.</div>`;
+   else v.innerHTML=`<div class="note" style="border-color:var(--green);background:#07240f;color:#9df0b6">✅ السيارة جاهزة للفحص التقني: المصباح مطفأ وكل الأنظمة المدعومة أكملت اختباراتها.</div>`;
+ }catch(e){alert("خطأ: "+(e.message||e));}
+};
+
+/* ---------- Mode 06 ---------- */
+const TID_NAMES={1:"حفاز بنك 1",2:"حفاز تسخين بنك 1",3:"EVAP تسرب 0.020",4:"EVAP تسرب 0.040",5:"سخان حساس O2 بنك1",6:"حساس O2 بنك1",7:"EGR بنك 1",8:"منظف حفازي",33:"دورة حاسوب VVT",34:"حساس NOx",61:"مستشعر DPF"};
+$("btnMode6").onclick=async()=>{
+ try{
+   $("mode6Box").innerHTML="<div class='note blue'>جارٍ القراءة...</div>";
+   const r0=await elmCmd("0600",5000);
+   const b0=parseHexBytes(cleanLines(r0,"0600"));
+   const i0=b0.indexOf(0x46);
+   if(i0<0){$("mode6Box").innerHTML="<div class='note blue'>السيارة لا تدعم Mode 06 أو المحول لا يمرره.</div>";return;}
+   const m=b0.slice(i0+2,i0+6);const tids=[];
+   for(let k=0;k<32;k++)if(m[Math.floor(k/8)]&(0x80>>(k%8)))tids.push(k+1);
+   let html="<table><tr><th>الاختبار</th><th>القيمة</th><th>الأدنى</th><th>الأقصى</th></tr>";
+   for(const t of tids.slice(0,16)){
+     const raw=await elmCmd("06"+t.toString(16).toUpperCase().padStart(2,"0"),4000);
+     const b=parseHexBytes(cleanLines(raw,""));
+     const i=b.indexOf(0x46);
+     if(i>=0&&b.length>=i+9){
+       const v=(b[i+3]*256+b[i+4]),mn=(b[i+5]*256+b[i+6]),mx=(b[i+7]*256+b[i+8]);
+       html+=`<tr><td>${TID_NAMES[t]||("اختبار "+t)}</td><td>${v}</td><td>${mn}</td><td>${mx}</td></tr>`;
+     }
+   }
+   html+="</table><p style='color:var(--dim);font-size:12.5px;margin-top:8px'>قيم خام من حاسوب المحرك؛ تفسير الحدود الدقيق يختلف حسب المصنع.</p>";
+   $("mode6Box").innerHTML=html;
+ }catch(e){$("mode6Box").innerHTML="خطأ: "+(e.message||e);}
+};
+
+/* ---------- VIN ---------- */
+function asciiFromMultiframe(lines){
+ let bytes=[];
+ const sorted=lines.map(l=>l.trim()).filter(l=>/^[0-9A-Fa-f]:/.test(l))
+   .sort((a,b)=>parseInt(a,16)-parseInt(b,16));
+ let first=true;
+ for(const l of sorted){
+   const toks=l.replace(/^[0-9A-Fa-f]:\s*/,"").split(/\s+/).filter(t=>/^[0-9A-Fa-f]{2}$/.test(t));
+   if(toks[0]==="7E8")toks.shift();
+   if(first){toks.shift();toks.shift();toks.shift();first=false;}
+   bytes.push(...toks.map(t=>parseInt(t,16)));
+ }
+ return String.fromCharCode(...bytes).replace(/[^\x20-\x7E]/g,"").trim();
+}
+$("btnVin").onclick=async()=>{
+ try{
+   $("vinInfo").textContent="جارٍ القراءة...";
+   const r2=await elmCmd("0902",8000);
+   state.vin=asciiFromMultiframe(cleanLines(r2,"0902"));
+   const r4=await elmCmd("0904",8000);
+   state.calid=asciiFromMultiframe(cleanLines(r4,"0904"));
+   const ra=await elmCmd("090A",8000);
+   state.ecu=asciiFromMultiframe(cleanLines(ra,"090A"));
+   const r6=await elmCmd("0906",8000);
+   state.cvn=asciiFromMultiframe(cleanLines(r6,"0906"));
+   let fuelType="—";
+   try{
+     const rf=await elmCmd("0151",4000);
+     const bf=parseHexBytes(cleanLines(rf,"0151"));
+     const i=bf.indexOf(0x41);
+     if(i>=0&&bf[i+1]===0x51)fuelType=FUEL_TYPES[bf[i+2]]||("رمز "+bf[i+2]);
+   }catch(e){}
+   state.fuelType=fuelType;
+   $("vinInfo").innerHTML=
+    `<strong>رقم الهيكل VIN:</strong> <span style="font-family:monospace;direction:ltr;display:inline-block">${state.vin||"لم ترد السيارة (قد لا تدعمه بعض السيارات القديمة أو المحولات المقلدة)"}</span><br>`+
+    `<strong>معرّف معايرة الحاسوب:</strong> ${state.calid||"—"}<br>`+
+    `<strong>رقم التحقق من المعايرة CVN:</strong> <span style="font-family:monospace">${state.cvn||"—"}</span><br>`+
+    `<strong>اسم وحدة التحكم:</strong> ${state.ecu||"—"}<br>`+
+    `<strong>نوع الوقود:</strong> ${fuelType}<br>`+
+    `<strong>العلامة المختارة:</strong> ${$("brandSel").options[$("brandSel").selectedIndex].text}`;
+ }catch(e){$("vinInfo").textContent="خطأ: "+(e.message||e);}
+};
+
+/* ---------- Diesel panel ---------- */
+const DIESEL_PIDS=["7A","7C","73","78","2C","2D","6D","23","74","5C"];
+function buildDiesel(){
+ const g=$("dieselGauges");g.innerHTML="";
+ for(const pid of DIESEL_PIDS){
+   const p=PIDS.find(x=>x.pid===pid);
+   const div=document.createElement("div");
+   div.className="gauge";div.id="dg-"+pid;
+   div.innerHTML=`<div class="name">${p.name}</div><div class="val" id="dgv-${pid}">—</div><div class="unit">${p.unit}</div>`;
+   g.appendChild(div);
+ }
+}
+buildDiesel();
+$("btnDiesel").onclick=async()=>{
+ const vals={};
+ for(const pid of DIESEL_PIDS){
+   const p=PIDS.find(x=>x.pid===pid);
+   if(supportedPids.size&&!supportedPids.has(parseInt(pid,16))){$("dgv-"+pid).textContent="غير مدعوم";continue;}
+   try{
+     const raw=await elmCmd("01"+pid,4000);
+     const b=parseHexBytes(cleanLines(raw,"01"+pid));
+     const i=b.indexOf(0x41);
+     if(i>=0&&b[i+1]===parseInt(pid,16)){
+       const d=b.slice(i+2,i+2+p.bytes);
+       if(d.length===p.bytes){const v=p.f(d);vals[pid]=v;$("dgv-"+pid).textContent=(Math.round(v*100)/100).toLocaleString("ar-DZ");state.live["ديزل: "+p.name]=(Math.round(v*100)/100)+" "+p.unit;}
+     }else $("dgv-"+pid).textContent="لا رد";
+   }catch(e){$("dgv-"+pid).textContent="خطأ";}
+ }
+ const notes=[];
+ if(vals["7A"]!==undefined){
+   if(vals["7A"]>20)notes.push(`⚠️ ضغط DPF التفاضلي مرتفع (${vals["7A"].toFixed(1)} kPa): الفلتر ممتلئ بالسخام غالباً — يحتاج تجديداً أو تنظيفاً.`);
+   else if(vals["7A"]>10)notes.push(`ضغط DPF التفاضلي متوسط (${vals["7A"].toFixed(1)} kPa): راقبه، قد يقترب الانسداد.`);
+   else notes.push(`✔ ضغط DPF التفاضلي طبيعي (${vals["7A"].toFixed(1)} kPa).`);
+ }
+ if(Math.abs(vals["2D"]||0)>10)notes.push(`⚠️ خطأ EGR كبير (${(vals["2D"]).toFixed(1)}%): الصمام قد يكون عالقاً أو متسخاً.`);
+ else if(vals["2D"]!==undefined)notes.push(`✔ خطأ EGR ضمن الحدود (${(vals["2D"]).toFixed(1)}%).`);
+ if(vals["74"]!==undefined&&vals["74"]<500&&lastVal["0C"]>2000)notes.push(`⚠️ التوربو لا يدور مع دوران مرتفع: افحص wastegate/الخراطيم.`);
+ $("dieselVerdict").innerHTML=notes.map(n=>`<div class="note ${n.startsWith("⚠")?"red":(n.startsWith("✔")?"blue":"")}" style="margin-bottom:8px">${n}</div>`).join("");
+};
+
+/* ---------- Garage: profiles + history ---------- */
+const LS_KEY="rezzig_obd_garage_v1";
+function loadGarage(){try{return JSON.parse(localStorage.getItem(LS_KEY))||{profiles:[],history:[]};}catch(e){return {profiles:[],history:[]};}}
+function saveGarage(g){localStorage.setItem(LS_KEY,JSON.stringify(g));}
+function renderGarage(){
+ const g=loadGarage();
+ $("profList").innerHTML=g.profiles.length?g.profiles.map((p,i)=>
+   `<div class="dtc"><div class="desc"><strong>${p.name}</strong> · ${p.brand} · لوحة: ${p.plate||"—"}<br><small>VIN: ${p.vin||"—"} · حُفظت ${p.date}</small></div>
+   <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="delProf(${i})">حذف</button></div>`).join("")
+   :'<div class="note blue">لا توجد سيارات محفوظة بعد. اقرأ VIN من تبويب "معلومات السيارة" ثم اضغط "حفظ السيارة الحالية".</div>';
+ $("histList").innerHTML=g.history.length?g.history.slice().reverse().map((h,i)=>
+   `<div class="dtc${h.dtcs.length?"":" pending"}"><div class="desc"><strong>${h.date}</strong> — ${h.vehicle}<br><small>المصباح: ${h.mil} · الأعطاب: ${h.dtcs.length?h.dtcs.join("، "):"لا يوجد"}</small></div>
+   <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="delHist(${g.history.length-1-i})">حذف</button></div>`).join("")
+   :'<div class="note blue">السجل فارغ.</div>';
+}
+window.delProf=i=>{const g=loadGarage();g.profiles.splice(i,1);saveGarage(g);renderGarage();};
+window.delHist=i=>{const g=loadGarage();g.history.splice(i,1);saveGarage(g);renderGarage();};
+$("btnSaveProf").onclick=()=>{
+ const name=$("profName").value.trim();
+ if(!name){alert("اكتب اسم السيارة أولاً");return;}
+ const g=loadGarage();
+ g.profiles.push({name,plate:$("profPlate").value.trim(),brand:$("brandSel").options[$("brandSel").selectedIndex].text,vin:state.vin||"",date:new Date().toLocaleString("ar-DZ")});
+ saveGarage(g);renderGarage();$("profName").value="";$("profPlate").value="";
+};
+function addHistory(){
+ const g=loadGarage();
+ g.history.push({date:new Date().toLocaleString("ar-DZ"),vehicle:$("custName").value.trim()||state.vin||"—",mil:state.mil?(state.mil.on?"مشتعل":"مطفأ"):"—",dtcs:state.dtcs});
+ saveGarage(g);renderGarage();
+}
+$("btnHistSave").onclick=addHistory;
+$("btnExportGarage").onclick=()=>{
+ const blob=new Blob([JSON.stringify(loadGarage(),null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="rezzig-obd-garage.json";a.click();URL.revokeObjectURL(a.href);
+};
+$("btnImportGarage").onclick=()=>$("importGarageFile").click();
+$("importGarageFile").onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+   const data=JSON.parse(await f.text());
+   if(!Array.isArray(data.profiles)||!Array.isArray(data.history))throw 0;
+   const g=loadGarage();
+   const vins=new Set(g.profiles.map(p=>p.vin+"|"+p.name));
+   let added=0;
+   data.profiles.forEach(p=>{const k=(p.vin||"")+"|"+(p.name||"");if(!vins.has(k)){g.profiles.push(p);vins.add(k);added++;}});
+   g.history=g.history.concat(data.history).slice(-200);
+   saveGarage(g);renderGarage();
+   alert("تم الاستيراد: "+added+" سيارة جديدة و"+data.history.length+" سجل فحص.");
+ }catch(err){alert("ملف غير صالح — استعمل ملفاً صادراً من زر تصدير السجل.");}
+ e.target.value="";
+};
+renderGarage();
+function buildPrintReport(){
+ const cust=$("custName").value.trim()||"—";
+ const now=new Date();
+ const dtcRows=state.dtcs.map(c=>`<tr><td style="font-family:monospace;direction:ltr">${c}</td><td>${dtcDesc(c).t}</td></tr>`).join("")||"<tr><td colspan=2>لا توجد أعطاب</td></tr>";
+ const liveRows=Object.entries(state.live).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")||"<tr><td colspan=2>—</td></tr>";
+ const readyRows=(state.ready||[]).map(r=>`<tr><td>${r.name}</td><td>${r.st}</td></tr>`).join("")||"<tr><td colspan=2>—</td></tr>";
+ $("printReport").innerHTML=`
+ <h1>تقرير تشخيص السيارة — REZZIG OBD</h1>
+ <p>التاريخ: ${now.toLocaleString("ar-DZ")} · الزبون/السيارة: <strong>${cust}</strong> · العلامة: ${$("brandSel").options[$("brandSel").selectedIndex].text}</p>
+ <h2>هوية السيارة</h2>
+ <p>VIN: <span style="font-family:monospace">${state.vin||"—"}</span> · معايرة الحاسوب: ${state.calid||"—"} · وحدة التحكم: ${state.ecu||"—"}</p>
+ <h2>حالة المصباح MIL</h2><p>${state.mil?(state.mil.on?`مشتعل — ${state.mil.count} عطل`:"مطفأ — لا أعطاب نشطة"):"—"}</p>
+ <h2>الأعطاب المسجلة</h2><table><tr><th>الرمز</th><th>الوصف</th></tr>${dtcRows}</table>
+ <h2>أنظمة الجاهزية</h2><table><tr><th>النظام</th><th>الحالة</th></tr>${readyRows}</table>
+ <h2>آخر القراءات الحية</h2><table><tr><th>الحساس</th><th>القيمة</th></tr>${liveRows}</table>
+ <p class="pfoot">تقرير من التشخيص القياسي OBD2/EOBD عبر ELM327، لا يغني عن فحص ميكانيكي. أنظمة ABS/الوسائد/علبة السرعات الخاصة بالعلامة خارج النطاق. REZZIG OBD v5.1.1 — برنامج مجاني.</p>`;
+}
+$("btnPdfReport").onclick=()=>{
+ buildPrintReport();
+ window.print();
+};
+$("btnHtmlReport").onclick=()=>{
+ buildPrintReport();
+ const cust=$("custName").value.trim()||"car";
+ const css="body{font-family:'Segoe UI',Tahoma,Arial;direction:rtl;max-width:900px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}h2{font-size:17px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #bbb;padding:6px 9px;font-size:13.5px;text-align:right}p{font-size:14px;line-height:1.8}.pfoot{color:#666;font-size:12px;margin-top:22px;border-top:1px solid #ccc;padding-top:8px}";
+ const html="<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>تقرير تشخيص — "+cust+"</title><style>"+css+"</style></head><body>"+$("printReport").innerHTML+"</body></html>";
+ const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="rezzig-obd-report-"+new Date().toISOString().slice(0,10)+".html";a.click();URL.revokeObjectURL(a.href);
+};
+
+/* ---------- Report ---------- */
+let reportText="";
+$("btnReport").onclick=()=>{
+ const cust=$("custName").value.trim()||"—";
+ const now=new Date();
+ reportText=
+`تقرير تشخيص السيارة — REZZIG OBD
+================================
+التاريخ: ${now.toLocaleString("ar-DZ")}
+الزبون / السيارة: ${cust}
+العلامة المختارة: ${$("brandSel").options[$("brandSel").selectedIndex].text}
+وضع الاتصال: ${transport?transport.kind:"—"}${simMode?" (محاكاة — ليس فحصاً حقيقياً)":""}
+
+هوية السيارة
+------------
+VIN: ${state.vin||"—"}
+معايرة الحاسوب: ${state.calid||"—"}
+وحدة التحكم: ${state.ecu||"—"}
+
+حالة مصباح العطل MIL
+--------------------
+${state.mil?(state.mil.on?`مشتعل — ${state.mil.count} عطل` :"مطفأ — لا أعطاب نشطة"):"—"}
+
+الأعطاب المسجلة
+---------------
+${state.dtcs.length?state.dtcs.map(c=>`${c} — ${dtcDesc(c).t}`).join("\n"):"لا توجد"}
+
+الأعطاب المعلقة
+---------------
+${state.pending.length?state.pending.map(c=>`${c} — ${dtcDesc(c).t}`).join("\n"):"لا توجد"}
+
+أنظمة الجاهزية
+--------------
+${state.ready?state.ready.map(r=>`${r.name}: ${r.st}`).join("\n"):"لم تُقرأ"}
+
+آخر القراءات الحية
+------------------
+${Object.keys(state.live).length?Object.entries(state.live).map(([k,v])=>`${k}: ${v}`).join("\n"):"لم تُقرأ"}
+
+ملاحظات
+-------
+- هذا التقرير من التشخيص القياسي OBD2/EOBD عبر ELM327، ولا يغني عن فحص ميكانيكي.
+- الأنظمة الخاصة بالعلامة (ABS، وسائد، علبة سرعات) خارج نطاق هذا التقرير ما لم يذكر خلافه.
+- REZZIG OBD v5.1.1 — برنامج مجاني.
+`;
+ $("reportOut").textContent=reportText;
+ $("btnDlReport").disabled=false;
+ $("btnPdfReport").disabled=false;
+ $("btnHtmlReport").disabled=false;
+ $("btnWaShare").disabled=false;
+ addHistory();
+};
+$("btnDlReport").onclick=()=>{
+ const blob=new Blob([reportText],{type:"text/plain;charset=utf-8"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="rezzig-obd-report-"+new Date().toISOString().slice(0,10)+".txt";
+ a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>

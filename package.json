@@ -1,0 +1,43 @@
+{
+  "name": "rezzig-obd",
+  "version": "5.1.1",
+  "description": "REZZIG OBD - Arabic car diagnostics over ELM327 (free, open-standards)",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "cap:sync": "npx cap sync"
+  },
+  "devDependencies": {
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "dz.rezzig.obd",
+    "productName": "REZZIG OBD",
+    "files": [
+      "index.html",
+      "manifest.webmanifest",
+      "sw.js",
+      "icon.svg",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "rezzig-obd-${version}-${env.TARGET_SUFFIX}-x64.${ext}"
+    }
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor-community/bluetooth-le": "^6.0.0"
+  }
+}
