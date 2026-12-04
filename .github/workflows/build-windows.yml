@@ -2,6 +2,9 @@ name: Build Windows portable EXEs
 on:
   push: { branches: [main], tags: ['v*'] }
   workflow_dispatch:
+permissions:
+  contents: write
+
 jobs:
   win:
     runs-on: windows-latest

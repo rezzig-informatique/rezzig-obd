@@ -2,6 +2,9 @@ name: Build Android APK
 on:
   push: { branches: [main], tags: ['v*'] }
   workflow_dispatch:
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
